@@ -103,6 +103,7 @@ const SOURCE_KINDS: Record<ManagerId, readonly PathKind[]> = {
   Uv: ["UvTools", "UvPythonInstallations"],
   Fvm: ["FvmVersions"],
   AndroidSdk: ["AndroidSdkRoot"],
+  Corepack: [],
 };
 
 const EXCLUDED_PACKAGE_KINDS = new Set<PackageKind>([

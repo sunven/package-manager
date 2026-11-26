@@ -65,6 +65,7 @@ pub(crate) fn inspect(managers: &[ManagerId]) -> Result<Inspection, String> {
             Uv => &["uv", "python", "python3"],
             Fvm => &["fvm", "flutter", "dart"],
             AndroidSdk => &["android", "sdkmanager", "java"],
+            Corepack => &["corepack", "node"],
         };
         for name in names {
             programs.entry(name).or_default().push(*manager);

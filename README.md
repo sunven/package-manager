@@ -1,8 +1,8 @@
 # Clean Up
 
-一个个人自用的 Tauri 桌面工具，用来查看本机 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM 和 Android SDK 的包、缓存/仓库占用与维护信号，清理 Rust / Maven / Node 项目派生数据，以及查看 VS Code 占用和 Codex、Claude Code、OpenCode、Grok Build、Qoder、Qoder CN 会话记录。
+一个个人自用的 Tauri 桌面工具，用来查看本机 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK 和 Corepack 的包、缓存/仓库占用与维护信号，清理 Rust / Maven / Node 项目派生数据，以及查看 VS Code 占用和 Codex、Claude Code、OpenCode、Grok Build、Qoder、Qoder CN 会话记录。
 
-当前目标是 **observe first, then act**：默认只扫描和展示信息，可以复制命令、复制路径、打开目录；其中 8 个管理器支持确认后执行 allowlisted 的缓存清理。
+当前目标是 **observe first, then act**：默认只扫描和展示信息，可以复制命令、复制路径、打开目录；其中 9 个管理器支持确认后执行 allowlisted 的缓存清理。
 
 清理默认委托给拥有派生数据的 CLI；npm 的 `_npx` 和扫描会话授权的 Node `node_modules` 使用带路径身份检查的护栏删除。Rust 项目 `target` 通过固定参数的 `cargo clean` 清理，Maven 项目 `target` 通过固定参数的 `mvn clean` 清理。会话记录、可移除的 VS Code 工作区存储与经过指定项目引用检查的 Maven 未引用构件独立处理并移入废纸篓。详见 [ADR-0001](./docs/adr/0001-delegated-cache-cleanup.md)、[ADR-0003](./docs/adr/0003-build-cleanup-uses-scan-session-candidates.md)、[ADR-0016](./docs/adr/0016-maven-build-directories-use-delegated-cleanup.md) 和 [ADR-0036](./docs/adr/0036-maven-unreferenced-artifacts-use-scoped-trash.md)。
 
@@ -10,7 +10,7 @@
 
 ## 功能
 
-- 扫描 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK。
+- 扫描 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK、Corepack。
 - 总览展示已扫描／已启用数量、未扫描状态、维护建议与目录占用 Top 5；其他本机数据提供独立页面入口。
 - 手动刷新当前管理器，或一次扫描所有已启用管理器；共享扫描队列最多同时处理 2 个管理器。
 - 查看全局安装的包名、版本、包路径。
@@ -38,6 +38,7 @@
 - uv 支持已安装工具、uv 管理的 Python 版本、tools/pythons/cache 三个路径。
 - FVM 支持已安装 Flutter 版本清单（含捆绑 Dart 版本）、全局默认标记、未引用标记、版本目录与 git 缓存路径。
 - Android SDK 支持读取 SDK 根目录下的组件清单（platforms、build-tools、platform-tools、cmdline-tools、emulator、system-images、ndk、cmake 等），展示组件 ID、版本、说明和安装路径，并测量根目录总占用；清单来自本地 `package.xml` / `source.properties`，扫描不启动 CLI。
+- Corepack 没有等价的全局包清单，标记为 unsupported；只观察 `v1` 分发缓存路径与占用，并提供一步 `corepack cache clean` 清理。
 - 复制 Android SDK 更新命令，如 `android --sdk=<root> sdk update platforms/android-36`；确认后通过 SDK 自带 CLI 永久卸载选中的组件（不进入废纸篓）。
 - 复制路径、复制扫描命令、复制包名版本。
 - 复制 Homebrew 维护命令，如 `brew upgrade <formula>`、`brew upgrade --cask <cask>`、`brew cleanup --dry-run`。
@@ -46,10 +47,11 @@
 - 复制 nvm 切换命令，如 `nvm use <version>`。
 - 复制 FVM 全局默认命令，如 `fvm global <version>`（仅复制，不执行 `fvm use`）。
 - 确认后执行全局包卸载：`npm uninstall -g <pkg>`、`pnpm remove --global <pkg>`。
-- 确认后执行缓存清理，覆盖 8 个管理器：
+- 确认后执行缓存清理，覆盖 9 个管理器：
   - npm：`npm cache clean --force`，然后带护栏删除 `_npx` 目录
   - pnpm：`pnpm store prune`
   - Yarn：`yarn cache clean`
+  - Corepack：`corepack cache clean`（全量清空 `v1`，下次使用需联网重新下载）
   - pip：`<python> -m pip cache purge`（解释器执行时重新解析）
   - Bun：`bun pm cache rm`
   - uv：`uv cache prune`（不传 `--force`，保留 uv 自己的 in-use 检查）
@@ -69,7 +71,7 @@
 - 不做后台自动刷新。启动时只扫描首个已启用管理器，其他管理器首次进入时扫描，之后手动刷新；手动全量扫描仅覆盖已启用管理器。
 - 常规包清单不做 per-package size，只展示 manager/path 级别总大小；Maven 引用检查另外测量候选版本目录的占用。
 - 只有 npm 和 pnpm 支持确认后卸载全局包；Android SDK 支持确认后卸载单个 SDK 组件；其他管理器不做 uninstall。
-- 通用缓存清理覆盖 8 个管理器；nvm、Maven、Cargo、FVM、Android SDK 在通用清理表中没有清理方案（[ADR-0001](./docs/adr/0001-delegated-cache-cleanup.md)）。Maven 本地仓库另有指定项目范围的未引用构件检查与废纸篓维护，不提供整个仓库的一键清空；它同时包含下载构件与本地安装资产。FVM 的 `fvm remove` 和 Android SDK 组件按卸载处理。Rust 项目构建产物是独立功能，不计入 Cargo 管理器缓存或健康汇总。
+- 通用缓存清理覆盖 9 个管理器；nvm、Maven、Cargo、FVM、Android SDK 在通用清理表中没有清理方案（[ADR-0001](./docs/adr/0001-delegated-cache-cleanup.md)）。Maven 本地仓库另有指定项目范围的未引用构件检查与废纸篓维护，不提供整个仓库的一键清空；它同时包含下载构件与本地安装资产。FVM 的 `fvm remove` 和 Android SDK 组件按卸载处理。Rust 项目构建产物是独立功能，不计入 Cargo 管理器缓存或健康汇总。
 - Rust 构建产物 v1 只认 `Cargo.toml` 同级、非符号链接且根级包含 `CACHEDIR.TAG` 或 `.rustc_info.json` 的 `target`；不解析自定义或共享 `target-dir`。
 - Maven 构建产物 v1 只认 `pom.xml` 同级、非符号链接且根级包含 Maven 产物目录（如 `maven-status`、`classes`、`test-classes`）的 `target`；不解析 pom 自定义的 `<directory>`，也不偏好项目内 `mvnw`。
 - Node 依赖目录只认常规文件 `package.json` 同级、非符号链接的 `node_modules`；扫描不深入依赖目录，清理不自动重新安装。
@@ -78,6 +80,8 @@
 - 不直接执行 `brew upgrade`。
 - Docker 只清构建缓存和 dangling 镜像；不做 `docker image prune -a`、不做 `docker system prune`、不删容器、不删卷。
 - Yarn 2+ 没有 npm/pnpm/Yarn Classic 等价的全局包列表，因此不伪装出一个全局列表。
+- Corepack 同样没有等价的全局包清单；v1 只观察 `~/.cache/node/corepack/v1` 这一份分发缓存。清理是全量 `corepack cache clean`，不按版本选择、不检查项目 `packageManager` 引用、不删除 `lastKnownGood.json` 等 `v1` 之外的文件；下次使用需联网重新下载，离线环境会失败（[ADR-0041](./docs/adr/0041-corepack-is-a-cleanup-only-manager.md)）。
+- Corepack 自定义主目录（`COREPACK_HOME` / `XDG_CACHE_HOME`）不在覆盖范围内：GUI 启动只导入登录 shell 的 PATH，不导入其他环境变量，也不向清理子进程注入环境变量；不保证 PATH 上被执行的 corepack 与用户交互 shell 中的是同一个。
 - nvm 是 Node 版本管理器，v1 只展示已安装的 Node runtime 版本，不把每个 Node 版本里的 npm 全局包混入 nvm tab。
 - FVM 是 Flutter 版本管理器，v1 只展示已安装的 Flutter 版本、全局默认标记和版本目录占用，不执行 `fvm install/use/remove`，不提供清理方案，不扫描项目级 `.fvmrc`/`.fvm`。
 - Android SDK v1 只观察单一 SDK 根目录（`ANDROID_HOME` → `ANDROID_SDK_ROOT` → `~/Library/Android/sdk`）内的组件；AVD、Gradle 缓存和 Android Studio 不在范围内。组件卸载要求根目录内有 `android` 或 `sdkmanager` CLI，`cmdline-tools` 不能在应用内卸载；不检查 AVD 或运行中进程对组件的引用。
@@ -341,6 +345,9 @@ docker image prune -f
 
 nvm / Maven / Cargo / FVM / Android SDK: no cleanup plan (ADR-0001)
 
+Corepack cleanup plan:
+corepack cache clean
+
 Rust build artifact cleanup:
 cargo clean --offline --manifest-path <Cargo.toml> --target-dir <target>
 
@@ -420,7 +427,7 @@ Cargo 扫描只运行 `cargo --version` 和 `cargo install --list`。`CARGO_HOME
 
 清理的执行边界：
 
-- 管理器缓存通过 `run_cache_cleanup` 接受一个 13 值管理器枚举；可选的维护前快照 ID 仅用于历史关联，不影响执行资格。前端**在语法上无法表达"执行哪条命令"**，allowlist 因此是类型系统的性质而不是约定。
+- 管理器缓存通过 `run_cache_cleanup` 接受一个 14 值管理器枚举；可选的维护前快照 ID 仅用于历史关联，不影响执行资格。前端**在语法上无法表达"执行哪条命令"**，allowlist 因此是类型系统的性质而不是约定。
 - 项目派生数据清理只接受后端当前扫描会话中的 candidate ID，不接受前端提供路径或 Cargo 参数；重扫和切换预设会使旧会话立即失效。
 - 结构化 args，不拼 shell string。
 - 清理专用 300 秒超时，与扫描的 5–15 秒、卸载的 30 秒分开——避免"缓存很大"被误报成"超时"，而超时会 kill 子进程、留下删了一半的状态。
@@ -431,6 +438,7 @@ Cargo 扫描只运行 `cargo --version` 和 `cargo install --list`。`CARGO_HOME
 - 绕过 `_npx` 或扫描会话依赖目录的护栏，删除任意文件或目录。
 - 移除「路径存在」「远程工作区」「路径无法访问」的 VS Code 工作区存储记录，或在 VS Code 运行时执行移除。
 - 为 nvm、Cargo 提供管理器缓存清理，或一键清空 Maven 本地仓库（ADR-0001；Maven 指定范围例外见 ADR-0036）。
+- 为 Corepack 增加按版本选择、护栏删除、废纸篓或环境变量注入（ADR-0041）。
 - 跨管理器的批量清理，或从健康页直接执行。
 - `docker image prune -a`、`docker system prune`、删除容器、删除卷。
 - 给 uv 传 `--force`（那会绕过 uv 自己的 in-use 检查）。
@@ -446,7 +454,7 @@ Cargo 扫描只运行 `cargo --version` 和 `cargo install --list`。`CARGO_HOME
 - 后台或定时清理。
 - 不提供派生数据清理撤销。维护历史覆盖管理器缓存清理／npm、pnpm 全局包卸载／Android SDK 组件卸载、项目清理、VS Code 工作区存储移除和会话记录操作；会话记录与 VS Code 工作区存储记录可在清空废纸篓前通过系统恢复，Android SDK 组件卸载与 OpenCode 永久删除无法恢复。
 
-新增管理器的清理能力，只需在 Rust 静态表和 `src/cleanupCopy.ts` 各加一条；新增"自行删除目录"这类例外，需要和 `_npx` 同等强度的身份断言论证。
+新增管理器的清理能力，只需在 Rust 静态表和 `src/cleanupCopy.ts` 各加一条；新增"自行删除目录"这类例外，需要和 `_npx` 同等强度的身份断言论证。新增一个完整管理器还要登记枚举、观察项、设置迁移与 UI 资源，Corepack 的取舍见 [ADR-0041](./docs/adr/0041-corepack-is-a-cleanup-only-manager.md)。
 
 ## 项目结构
 
@@ -516,8 +524,10 @@ pnpm test
 - Cargo registry/git 路径计数规则和前端标签
 - nvm 目录推导、Node 版本目录解析、缺失目录状态和前端标签
 - FVM api list/context 解析、全局默认 Current 标记、未引用 Unused 标记、Missing/Partial/Ready 状态
-- 8 个清理方案的精确 `(program, args)`（table-driven）
+- 9 个清理方案的精确 `(program, args)`（table-driven）
 - nvm / Maven / Cargo / FVM 解析为「无清理方案」，且不执行任何命令
+- Corepack 方案恰为一步 `corepack cache clean`，不含护栏删除，也不含额外参数
+- Corepack 扫描：默认主目录推导、Unsupported 状态与单条缓存路径、CLI 缺失时为 Missing 且不产出路径
 - uv 参数不含 `--force` / `clean` / `--ci`
 - Docker 参数不含 `-a` / `--all` / `system` / `--volumes` / `container` / `volume`
 - Homebrew 参数恰为 `cleanup`，不含额外 prune 开关
@@ -541,6 +551,7 @@ pnpm test
 - Docker 只展示本次会清理的资源类型，卷被排除
 - 部分完成保留已执行步骤，执行结果与快照核对独立展示，弹窗保持打开
 - Yarn 2+ 在 `Unsupported` 下仍有清理入口；管理器 `Missing` 时没有
+- Corepack 在 `Unsupported` 下仍有清理入口；文案说明需联网重新下载与 `v1` 之外的残留
 - 健康页建议只跳转、不执行，也没有批量入口
 - FVM 只读：版本清单紧凑表格、版本目录与 git 缓存内联路径、文案表缺席且路径卡片无清理入口、存量偏好自动补启用
 - 总览入口、未扫描与缺失状态、目录占用下限

@@ -1,4 +1,4 @@
-export type ManagerId = "Npm" | "Pnpm" | "Yarn" | "Nvm" | "Homebrew" | "Maven" | "Pip" | "Cargo" | "Docker" | "Bun" | "Uv" | "Fvm" | "AndroidSdk";
+export type ManagerId = "Npm" | "Pnpm" | "Yarn" | "Nvm" | "Homebrew" | "Maven" | "Pip" | "Cargo" | "Docker" | "Bun" | "Uv" | "Fvm" | "AndroidSdk" | "Corepack";
 export type ManagerStatus = "Ready" | "Missing" | "Unsupported" | "Partial" | "Failed";
 export type DiskUsageStatus = "Pending" | "Ready" | "Missing" | "PermissionDenied" | "Error";
 export type PathKind =
@@ -30,7 +30,8 @@ export type PathKind =
   | "LocalRepository"
   | "SitePackages"
   | "UserSite"
-  | "AndroidSdkRoot";
+  | "AndroidSdkRoot"
+  | "CorepackCache";
 export type PackageKind =
   | "Generic"
   | "Formula"

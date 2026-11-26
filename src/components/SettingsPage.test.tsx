@@ -30,7 +30,7 @@ describe("SettingsPage", () => {
     );
 
     expect(html).toContain("启用的包管理器");
-    expect(html).toContain("已启用 1 / 13");
+    expect(html).toContain("已启用 1 / 14");
     expect(html).toContain("pnpm");
     expect(html).toContain("disabled");
   });

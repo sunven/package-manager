@@ -2,6 +2,7 @@ mod android_sdk;
 mod bun;
 mod cargo;
 mod cleanup;
+mod corepack;
 mod docker;
 mod fvm;
 mod homebrew;
@@ -165,6 +166,7 @@ fn scan_single_manager(manager: ManagerId) -> ManagerSnapshot {
         ManagerId::Uv => uv::scan_uv(),
         ManagerId::Fvm => fvm::scan_fvm(),
         ManagerId::AndroidSdk => android_sdk::scan_android_sdk(),
+        ManagerId::Corepack => corepack::scan_corepack(),
     }
 }
 

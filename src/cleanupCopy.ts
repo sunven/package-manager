@@ -141,6 +141,19 @@ export const cleanupCopy: Partial<Record<ManagerId, CleanupCopy>> = {
     failed: "uv 缓存清理失败",
     reclaimNote: "只清理不再被任何环境引用的内容，实际回收量取决于当前引用情况。",
   },
+  Corepack: {
+    // The measured path is <corepack home>/v1, exactly what `cache clean`
+    // removes — so its footprint is an honest reclaimable figure.
+    pathKind: "CorepackCache",
+    title: "确认清理 Corepack 缓存",
+    description:
+      "将执行 corepack cache clean，清空 v1 下的 pnpm / Yarn 等分发包。下次使用需联网重新下载，离线环境会失败；v1 之外的文件（如 lastKnownGood.json）不会被删除。",
+    confirm: "清理缓存",
+    action: "清理 Corepack 缓存",
+    succeeded: "Corepack 缓存已清理",
+    failed: "Corepack 缓存清理失败",
+    reclaimSource: "pathUsage",
+  },
 };
 
 /**

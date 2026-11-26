@@ -35,6 +35,7 @@ const pathLabels: Record<string, string> = {
   "site-packages": "site-packages",
   "User site": "用户 site-packages",
   "Android SDK root": "SDK 根目录",
+  "Corepack cache": "Corepack 缓存",
 };
 
 export function pathLabel(label: string) {
@@ -136,7 +137,8 @@ export function countedSizePath(kind: PathKind) {
     kind === "UvPythonInstallations" ||
     kind === "UvCache" ||
     kind === "FvmVersions" ||
-    kind === "FvmGitCache"
+    kind === "FvmGitCache" ||
+    kind === "CorepackCache"
   );
 }
 

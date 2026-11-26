@@ -152,6 +152,24 @@ describe("cleanup copy table", () => {
   it("discloses that npm cleanup also removes the _npx directory", () => {
     expect(cleanupCopyFor("Npm")?.description).toContain("_npx");
   });
+
+  it("offers Corepack cleanup only on its distribution cache path", () => {
+    expect(hasCleanupPlan("Corepack")).toBe(true);
+    expect(cleanupCopyForPath("Corepack", "CorepackCache")?.action).toBe("清理 Corepack 缓存");
+    expect(cleanupCopyForPath("Corepack", "Cache")).toBeNull();
+  });
+
+  it("states the Corepack clean is a full wipe with re-download and leftovers", () => {
+    const corepack = cleanupCopyFor("Corepack");
+
+    expect(corepack?.description).toContain("corepack cache clean");
+    expect(corepack?.description).toContain("需联网重新下载");
+    expect(corepack?.description).toContain("lastKnownGood.json");
+    // `cache clean` empties v1 wholesale, so the measured path is honest and a
+    // prune-style hedge would be wrong.
+    expect(corepack?.reclaimNote).toBeUndefined();
+    expect(corepack?.reclaimSource).toBe("pathUsage");
+  });
 });
 
 describe("cleanup reclaimable figure", () => {
@@ -165,6 +183,7 @@ describe("cleanup reclaimable figure", () => {
     expect(cleanupReclaimable(snapshotWithPath("Yarn", "Cache", "1.4 GB"))).toMatchObject({ value: "1.4 GB" });
     expect(cleanupReclaimable(snapshotWithPath("Bun", "BunCache", "220 MB"))).toMatchObject({ value: "220 MB" });
     expect(cleanupReclaimable(snapshotWithPath("Npm", "Cache", "3.2 GB"))).toMatchObject({ value: "3.2 GB" });
+    expect(cleanupReclaimable(snapshotWithPath("Corepack", "CorepackCache", "84 MB"))).toMatchObject({ value: "84 MB" });
   });
 
   it("reports no figure for prune-type cleanups", () => {

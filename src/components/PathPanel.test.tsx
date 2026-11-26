@@ -103,6 +103,14 @@ describe("PathPanel", () => {
     expect(html).toContain("清理 Yarn 缓存");
   });
 
+  it("still offers Corepack cleanup when it is reported as Unsupported", () => {
+    // Corepack has no global package list at all, but its v1 cache is measured
+    // and `corepack cache clean` is available. See ADR-0041.
+    const html = render(manager("Corepack", "CorepackCache", "Corepack cache", "Unsupported"));
+
+    expect(html).toContain("清理 Corepack 缓存");
+  });
+
   it("keeps supported cleanup discoverable when its manager is missing", () => {
     const yarn = render(manager("Yarn", "Cache", "Cache", "Missing"));
     const bun = render(manager("Bun", "BunCache", "Bun cache", "Missing"));

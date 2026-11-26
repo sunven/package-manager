@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { androidSdkMigrationStorageKey, enabledManagersStorageKey, fvmMigrationStorageKey, normalizeEnabledManagers, parseEnabledManagers, readEnabledManagers, writeEnabledManagers } from "./managerSettings";
+import { androidSdkMigrationStorageKey, corepackMigrationStorageKey, enabledManagersStorageKey, fvmMigrationStorageKey, normalizeEnabledManagers, parseEnabledManagers, readEnabledManagers, writeEnabledManagers } from "./managerSettings";
 import { managerOrder } from "./constants";
 
 function memoryStorage(values = new Map<string, string>()) {
@@ -27,6 +27,7 @@ describe("manager settings", () => {
     const storage = memoryStorage();
     storage.values.set(fvmMigrationStorageKey, "1");
     storage.values.set(androidSdkMigrationStorageKey, "1");
+    storage.values.set(corepackMigrationStorageKey, "1");
 
     writeEnabledManagers(["Uv", "Npm"], storage);
 
@@ -38,9 +39,10 @@ describe("manager settings", () => {
     const storage = memoryStorage();
     storage.values.set(enabledManagersStorageKey, JSON.stringify(["Npm", "Uv"]));
 
-    expect(readEnabledManagers(storage)).toEqual(["Npm", "Uv", "Fvm", "AndroidSdk"]);
+    expect(readEnabledManagers(storage)).toEqual(["Npm", "Uv", "Fvm", "AndroidSdk", "Corepack"]);
     expect(storage.values.get(fvmMigrationStorageKey)).toBe("1");
     expect(storage.values.get(androidSdkMigrationStorageKey)).toBe("1");
+    expect(storage.values.get(corepackMigrationStorageKey)).toBe("1");
 
     // A later explicit disable persists: the migration never runs again.
     storage.values.set(enabledManagersStorageKey, JSON.stringify(["Npm", "Uv"]));
@@ -54,6 +56,7 @@ describe("manager settings", () => {
     storage.values.set(enabledManagersStorageKey, JSON.stringify(["Npm", "Fvm", "AndroidSdk"]));
     storage.values.set(fvmMigrationStorageKey, "1");
     storage.values.set(androidSdkMigrationStorageKey, "1");
+    storage.values.set(corepackMigrationStorageKey, "1");
     expect(readEnabledManagers(storage)).toEqual(["Npm", "Fvm", "AndroidSdk"]);
   });
 });

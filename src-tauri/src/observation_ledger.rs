@@ -25,6 +25,7 @@ const ITEM_IDS: &[&str] = &[
     "manager:uv",
     "manager:fvm",
     "manager:androidsdk",
+    "manager:corepack",
     "environment",
     "project-scan",
     "disk-scan",

@@ -58,6 +58,9 @@ impl GuardedTarget {
 /// mean deleting directories ourselves, FVM component removal is an uninstall,
 /// and Android SDK components are user-installed assets handled as uninstall.
 /// See ADR-0001 before adding any of them.
+///
+/// Corepack is the ordinary delegated case: `corepack cache clean` is its own
+/// official command and deletes only `<corepack home>/v1`. See ADR-0041.
 pub(crate) fn cleanup_plan(manager: ManagerId) -> &'static [CleanupStep] {
     match manager {
         // `npm cache clean --force` does not touch `_npx`, hence the second step.
@@ -111,7 +114,19 @@ pub(crate) fn cleanup_plan(manager: ManagerId) -> &'static [CleanupStep] {
         ManagerId::Pip => &[CleanupStep::PipCommand {
             args: &["cache", "purge"],
         }],
-        ManagerId::Nvm | ManagerId::Maven | ManagerId::Cargo | ManagerId::Fvm | ManagerId::AndroidSdk => &[],
+        // Corepack has no `prune` and no per-version removal: `cache clean`
+        // wipes <home>/v1 wholesale and leaves lastKnownGood.json alone.
+        // Never add a second step that deletes directories ourselves — the CLI
+        // owns this object, so ADR-0001 forbids a guarded deletion here.
+        ManagerId::Corepack => &[CleanupStep::Command {
+            program: "corepack",
+            args: &["cache", "clean"],
+        }],
+        ManagerId::Nvm
+        | ManagerId::Maven
+        | ManagerId::Cargo
+        | ManagerId::Fvm
+        | ManagerId::AndroidSdk => &[],
     }
 }
 
@@ -528,6 +543,10 @@ mod tests {
             vec![("brew", vec!["cleanup"])]
         );
         assert_eq!(
+            plan_commands(ManagerId::Corepack),
+            vec![("corepack", vec!["cache", "clean"])]
+        );
+        assert_eq!(
             plan_commands(ManagerId::Docker),
             vec![
                 ("docker", vec!["builder", "prune", "-f"]),
@@ -548,6 +567,19 @@ mod tests {
                 cleanup_plan(manager).is_empty(),
                 "{manager:?} must have no cleanup plan — see ADR-0001"
             );
+        }
+    }
+
+    #[test]
+    fn corepack_cleanup_is_one_delegated_step_and_never_deletes_directly() {
+        let plan = cleanup_plan(ManagerId::Corepack);
+        assert_eq!(plan.len(), 1, "Corepack cleanup must not grow extra steps");
+        match &plan[0] {
+            CleanupStep::Command { program, args } => {
+                assert_eq!(*program, "corepack");
+                assert_eq!(*args, &["cache", "clean"]);
+            }
+            _ => panic!("Corepack must delegate deletion to its own CLI"),
         }
     }
 

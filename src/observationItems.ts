@@ -22,6 +22,7 @@ export type ObservationItemId =
   | "manager:uv"
   | "manager:fvm"
   | "manager:androidsdk"
+  | "manager:corepack"
   | "environment"
   | "project-scan"
   | "disk-scan"
@@ -72,6 +73,7 @@ export const OBSERVATION_ITEMS: ObservationItem[] = [
   { id: "manager:uv", group: "managers", label: "uv" },
   { id: "manager:fvm", group: "managers", label: "FVM" },
   { id: "manager:androidsdk", group: "managers", label: "Android SDK" },
+  { id: "manager:corepack", group: "managers", label: "Corepack" },
   { id: "environment", group: "environment", label: "环境诊断" },
   { id: "project-scan", group: "project", label: "项目派生数据扫描" },
   { id: "disk-scan", group: "disk", label: "磁盘扫描" },

@@ -126,6 +126,7 @@ pub(crate) enum PathKind {
     SitePackages,
     UserSite,
     AndroidSdkRoot,
+    CorepackCache,
 }
 
 #[derive(Debug, Serialize)]
@@ -373,6 +374,7 @@ pub(crate) enum ManagerId {
     Uv,
     Fvm,
     AndroidSdk,
+    Corepack,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]

@@ -1,6 +1,6 @@
 # Clean Up
 
-一个本机开发环境观察与维护工具。它把多个互不相干的包管理器（npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、Android SDK）、本地项目派生数据、编辑器工作区数据和代理留下的会话记录收敛成一套统一词汇，并在此之上提供受约束的维护操作。
+一个本机开发环境观察与维护工具。它把多个互不相干的包管理器（npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、Android SDK、Corepack）、本地项目派生数据、编辑器工作区数据和代理留下的会话记录收敛成一套统一词汇，并在此之上提供受约束的维护操作。
 
 产品名称对外展示时统一写作 `Clean Up`，两个单词首字母大写并保留空格；小写写法为 `clean up`。它指整个产品；各维护操作仍分别使用下文定义的“清理”“卸载”“会话记录移除”等术语。
 
@@ -95,6 +95,10 @@ _Avoid_: 失效、过期、未观察
 **缓存 (Cache)**:
 管理器为加速后续操作而保存的、可由管理器自行重新生成的派生数据。缓存的清理具有「最坏后果是下次变慢」的性质。
 _Avoid_: 临时文件、垃圾
+
+**Corepack 缓存 (Corepack Cache)**:
+Corepack 保存的 pnpm、Yarn 等包管理器的具体版本分发包，只指其主目录下 `v1` 中的版本化分发集合。它可由 Corepack 重新下载生成，不是用户安装的工具链资产；`v1` 之外的文件（如 `lastKnownGood.json`）不属于它，清理的最坏后果还包括需要联网重新下载。
+_Avoid_: Corepack 主目录、包管理器版本、Corepack 下载目录
 
 **存储 (Store)**:
 pnpm 特有的内容寻址包存储。物理文件被 hardlink 到各项目，因此占用统计必须去重。

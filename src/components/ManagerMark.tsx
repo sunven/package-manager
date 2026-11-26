@@ -12,6 +12,7 @@ import bunLogo from "../assets/managers/bun.svg";
 import uvLogo from "../assets/managers/uv.svg";
 import fvmLogo from "../assets/managers/fvm.svg";
 import androidLogo from "../assets/managers/android.svg";
+import corepackLogo from "../assets/managers/corepack.svg";
 
 const managerLogos: Record<ManagerId, string> = {
   Npm: npmLogo,
@@ -27,6 +28,7 @@ const managerLogos: Record<ManagerId, string> = {
   Uv: uvLogo,
   Fvm: fvmLogo,
   AndroidSdk: androidLogo,
+  Corepack: corepackLogo,
 };
 
 export function ManagerMark({ id }: { id: ManagerId }) {

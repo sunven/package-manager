@@ -10,7 +10,7 @@ import type {
   PipFilter,
 } from "./types";
 
-export const managerOrder: ManagerId[] = ["Npm", "Pnpm", "Yarn", "Nvm", "Homebrew", "Maven", "Pip", "Cargo", "Docker", "Bun", "Uv", "Fvm", "AndroidSdk"];
+export const managerOrder: ManagerId[] = ["Npm", "Pnpm", "Yarn", "Nvm", "Homebrew", "Maven", "Pip", "Cargo", "Docker", "Bun", "Uv", "Fvm", "AndroidSdk", "Corepack"];
 
 export const managerLabels: Record<ManagerId, string> = {
   Npm: "npm",
@@ -26,6 +26,7 @@ export const managerLabels: Record<ManagerId, string> = {
   Uv: "uv",
   Fvm: "FVM",
   AndroidSdk: "Android SDK",
+  Corepack: "Corepack",
 };
 
 export const statusLabels: Record<DisplayStatus, string> = {
@@ -72,6 +73,7 @@ export const pathKindLabels: Record<PathKind, string> = {
   SitePackages: "站点包目录",
   UserSite: "用户站点包目录",
   AndroidSdkRoot: "SDK 根目录",
+  CorepackCache: "Corepack 缓存",
 };
 
 export const packageKindLabels: Record<PackageKind, string> = {

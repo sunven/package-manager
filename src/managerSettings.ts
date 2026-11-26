@@ -4,6 +4,7 @@ import type { ManagerId } from "./types";
 export const enabledManagersStorageKey = "package-manager.enabledManagers";
 export const fvmMigrationStorageKey = "package-manager.migratedFvm";
 export const androidSdkMigrationStorageKey = "package-manager.migratedAndroidSdk";
+export const corepackMigrationStorageKey = "package-manager.migratedCorepack";
 
 type ManagerStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -46,8 +47,13 @@ export function readEnabledManagers(storage = browserStorage()): ManagerId[] {
       migrated = normalizeEnabledManagers([...migrated, "AndroidSdk"]);
       changed = true;
     }
+    if (!migrated.includes("Corepack") && !migrationDone(storage, corepackMigrationStorageKey)) {
+      migrated = normalizeEnabledManagers([...migrated, "Corepack"]);
+      changed = true;
+    }
     markMigrated(storage, fvmMigrationStorageKey);
     markMigrated(storage, androidSdkMigrationStorageKey);
+    markMigrated(storage, corepackMigrationStorageKey);
     if (changed) writeEnabledManagers(migrated, storage);
     return migrated;
   } catch {
