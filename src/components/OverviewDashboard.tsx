@@ -117,13 +117,23 @@ function StorageSection({ health, homeDirectory, onOpenManager }: {
 }) {
   const items = health.topStorage;
   const topTotal = items.reduce((sum, item) => sum + item.bytes, 0);
+  // Every measured byte is the ruler's denominator, so a top-five list never
+  // reads as the whole measurement.
+  const rulerTotal = health.totalBytes !== null && health.totalBytes > 0 ? health.totalBytes : topTotal;
+  const showsTopShare = health.totalBytes !== null && topTotal < health.totalBytes;
   const opacities = [1, 0.8, 0.62, 0.46, 0.32];
 
   return (
     <section className="overview-board-section" aria-labelledby="overview-storage-title">
       <div className="overview-section-head">
         <h2 id="overview-storage-title">存储测量</h2>
-        <span>{health.totalBytes !== null ? `已测合计 ${formatBytes(health.totalBytes)}` : "尚未测量"}</span>
+        <span>
+          {health.totalBytes === null
+            ? "尚未测量"
+            : showsTopShare
+              ? `前 5 项 ${formatBytes(topTotal)} · 已测合计 ${formatBytes(health.totalBytes)}`
+              : `已测合计 ${formatBytes(health.totalBytes)}`}
+        </span>
       </div>
       <div className="overview-section-body">
         {items.length ? (
@@ -132,7 +142,7 @@ function StorageSection({ health, homeDirectory, onOpenManager }: {
               {items.map((item, index) => (
                 <span
                   key={`${item.managerId}:${item.path}`}
-                  style={{ opacity: opacities[index] ?? 0.3, width: `${Math.max(4, (item.bytes / topTotal) * 100)}%` }}
+                  style={{ opacity: opacities[index] ?? 0.3, width: `${Math.max(4, (item.bytes / rulerTotal) * 100)}%` }}
                 />
               ))}
             </div>

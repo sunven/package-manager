@@ -134,6 +134,8 @@ describe("PackageTable", () => {
     expect(html).toContain("扫描不完整，暂未读到条目");
     expect(html).toContain("2 GB");
     expect(html).toContain("执行 Docker 清理");
+    expect(html).toContain("匿名卷");
+    expect(html).toContain("容器和具名卷不在清理范围内");
   });
 
   it("shows pnpm global packages with the compact npm table columns", () => {

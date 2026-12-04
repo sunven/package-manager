@@ -70,6 +70,35 @@ describe("overview entry points", () => {
     expect(storage.getByText(bytes === null ? "尚未测量" : "已测合计 0 B")).toBeTruthy();
   });
 
+  it("scales the storage ruler against every measured byte, not the top five", () => {
+    const paths = Array.from({ length: 6 }, (_, index) => ({
+      kind: "Cache" as const,
+      label: `缓存 ${index + 1}`,
+      path: `/cache-${index + 1}`,
+      size: { status: "Ready" as const, bytes: (6 - index) * 100, human: null, files: 1, directories: 1, skipped: 0, message: null },
+    }));
+    const npm = managerFixture("Npm", { paths });
+    const { container } = render(
+      <OverviewDashboard
+        health={buildDevelopmentHealthSummary(["Npm"], { Npm: npm })}
+        coverage={coverageFixture(["Npm"])}
+        homeDirectory={null}
+        scanningAll={false}
+        maintenanceBusy={false}
+        onRefreshAll={vi.fn()}
+        onOpenManager={vi.fn()}
+        onOpenView={vi.fn()}
+        onOpenCoverage={vi.fn()}
+      />,
+    );
+    const storage = within(screen.getByRole("region", { name: "存储测量" }));
+    expect(storage.getByText("前 5 项 2.0 KB · 已测合计 2.1 KB")).toBeTruthy();
+    const widths = [...container.querySelectorAll<HTMLElement>(".storage-ruler span")]
+      .map((segment) => Number.parseFloat(segment.style.width));
+    expect(widths).toHaveLength(5);
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBeLessThan(100);
+  });
+
   it("renders unscanned coverage and exposes navigation without maintenance execution", () => {
     const refresh = vi.fn();
     const view = vi.fn();

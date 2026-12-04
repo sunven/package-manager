@@ -471,7 +471,7 @@ function DockerSummary({
       {diskRows.length ? (
         <div className="stat-grid grid-cols-2 md:grid-cols-4">
           {diskRows.map((row) => (
-            <div className="min-w-0" key={row.resourceType}>
+            <div className="flex min-w-0 flex-col justify-between" key={row.resourceType}>
               <StatCard label={`${row.resourceType} · Docker 报告可回收`} value={row.reclaimable || "—"} />
               <p className="border-t border-border bg-card px-4 py-2 text-xs text-muted-foreground">Docker 报告占用 {row.size || "—"}</p>
             </div>
@@ -480,9 +480,10 @@ function DockerSummary({
       ) : health.diskUsageStatus === "Failed" ? (
         <p className="text-sm font-medium text-destructive">{displayMessage(health.diskUsageMessage ?? "Docker disk usage failed")}</p>
       ) : null}
-      <p className="text-xs text-muted-foreground">以上为 docker system df 的报告值。本工具仅清理构建缓存和悬空镜像，报告值不代表本次实际释放空间；容器和卷不在清理范围内。</p>
-      {/* Anchored here rather than on a path card: the plan prunes build cache
-          and dangling images, and these are the figures that justify running it. */}
+      <p className="text-xs text-muted-foreground">以上为 docker system df 的报告值。本次清理依次删除构建缓存、dangling 镜像和未被任何容器引用的匿名卷（需要 Docker API 1.42+）；报告值不代表本次实际释放空间，Volumes 行包含具名卷，容器和具名卷不在清理范围内。</p>
+      {/* Anchored here rather than on a path card: the plan prunes build cache,
+          dangling images and anonymous volumes, and these are the figures that
+          justify running it. */}
       {cleanupCopy ? (
         <div className="mt-1 flex">
           <Button disabled={pendingCleanup} onClick={onRequestCacheCleanup} size="sm" type="button" variant="outline">

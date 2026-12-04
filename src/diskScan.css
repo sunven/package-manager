@@ -1,8 +1,7 @@
 /* Keep the existing Clean Up shell and Hum tokens; directory names lead the page. */
 .disk-scan-page { min-width: 0; }
 .disk-scan-page .industrial-empty-state { width: auto; }
-.disk-scan-title h1 { font-size: var(--text-xl); margin: 0 0 8px; }
-.disk-scan-title p, .disk-scan-hint { color: var(--muted-foreground); font-size: var(--text-sm); margin: 0; }
+.disk-scan-hint { color: var(--muted-foreground); font-size: var(--text-sm); margin: 0; }
 .disk-scan-controls { padding: var(--space-lg); }
 .disk-scan-controls label { display: block; margin-bottom: 8px; font-weight: 500; }
 .disk-scan-inputs { display: flex; gap: 8px; align-items: center; }

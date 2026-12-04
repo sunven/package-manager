@@ -7,7 +7,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { EmptyState, Notice, Panel } from "./ui";
+import { EmptyState, Notice, PageHeader, Panel } from "./ui";
 import { diskScanGroupLabels, diskScanKindLabels, diskScanPhaseLabels, diskScanSize as size, diskScanStatusLabels, type DiskScanView } from "../diskScan";
 import type { DiskScanWorkflow } from "../diskScanWorkflow";
 import { formatBytes, errorToString } from "../utils/format";
@@ -30,10 +30,7 @@ export function DiskScanPage({ view, workflow }: { view: DiskScanView; workflow:
   const parent = page?.ancestors[page.ancestors.length - 1];
   return (
     <main className="view-grid disk-scan-page" data-view={view.mode}>
-      <header className="disk-scan-title">
-        <h1>磁盘扫描</h1>
-        <p>从一个目录开始，逐层查看文件和子目录的占用。</p>
-      </header>
+      <PageHeader title="磁盘扫描" description="从一个目录开始，逐层查看文件和子目录的占用。" />
       <Panel className="disk-scan-controls">
         <form onSubmit={(event) => { event.preventDefault(); void workflow.start(); }}>
           <label htmlFor="disk-scan-path">扫描目录</label>
