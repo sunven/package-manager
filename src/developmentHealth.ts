@@ -255,7 +255,7 @@ function pushManagerRecommendations(
         tone: "review",
         managerId,
         title: "Docker 有悬空或未使用镜像",
-        detail: "未使用不等于本工具会删除；只清构建缓存和 dangling 镜像，不删容器、卷或已打 tag 的镜像。",
+        detail: "未使用不等于本工具会删除；只清构建缓存、dangling 镜像和匿名未使用卷，不删容器、具名卷或已打 tag 的镜像。",
         count: cleanupSignals,
       });
     }

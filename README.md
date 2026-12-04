@@ -56,7 +56,7 @@
   - Bun：`bun pm cache rm`
   - uv：`uv cache prune`（不传 `--force`，保留 uv 自己的 in-use 检查）
   - Homebrew：`brew cleanup`（确认前展示 dry-run 的逐条清单与 CLI 预演估算）
-  - Docker：`docker builder prune -f` → `docker image prune -f`
+  - Docker：`docker builder prune -f` → `docker image prune -f` → `docker volume prune -f`（仅匿名未使用卷；Server API ≥ 1.42 才执行）
 - 多步骤清理如实汇报「全部成功 / 部分完成 / 完全失败」，不会在缓存已清空时谎报失败。
 - 总览的建议条目可跳转到对应管理器 tab；更新、叶子包、多版本等信号是复核依据，不等于可安全删除。
 - 打开 cache / store / package 目录。
@@ -78,7 +78,7 @@
 - Homebrew 清理有意超出「只清缓存」的范围：`brew cleanup` 会连带删除已安装 formula 的旧版本（当前版本不受影响）。理由和边界见 [ADR-0002](./docs/adr/0002-homebrew-cleanup-exceeds-cache-scope.md)。
 - 不做跨管理器的批量清理，也不在健康页直接执行。
 - 不直接执行 `brew upgrade`。
-- Docker 只清构建缓存和 dangling 镜像；不做 `docker image prune -a`、不做 `docker system prune`、不删容器、不删卷。
+- Docker 只清构建缓存、dangling 镜像和未被任何容器引用的匿名卷（Server API ≥ 1.42 才执行卷步骤，旧 daemon 上该步骤跳过）；不做 `docker image prune -a`、不做 `docker system prune`、不删容器、不删具名卷。理由与边界见 [ADR-0042](./docs/adr/0042-docker-cleanup-prunes-anonymous-unused-volumes.md)。
 - Yarn 2+ 没有 npm/pnpm/Yarn Classic 等价的全局包列表，因此不伪装出一个全局列表。
 - Corepack 同样没有等价的全局包清单；v1 只观察 `~/.cache/node/corepack/v1` 这一份分发缓存。清理是全量 `corepack cache clean`，不按版本选择、不检查项目 `packageManager` 引用、不删除 `lastKnownGood.json` 等 `v1` 之外的文件；下次使用需联网重新下载，离线环境会失败（[ADR-0041](./docs/adr/0041-corepack-is-a-cleanup-only-manager.md)）。
 - Corepack 自定义主目录（`COREPACK_HOME` / `XDG_CACHE_HOME`）不在覆盖范围内：GUI 启动只导入登录 shell 的 PATH，不导入其他环境变量，也不向清理子进程注入环境变量；不保证 PATH 上被执行的 corepack 与用户交互 shell 中的是同一个。
@@ -342,6 +342,7 @@ uv cache prune
 Docker cleanup plan:
 docker builder prune -f
 docker image prune -f
+docker volume prune -f (requires Docker API 1.42+)
 
 nvm / Maven / Cargo / FVM / Android SDK: no cleanup plan (ADR-0001)
 
@@ -440,7 +441,7 @@ Cargo 扫描只运行 `cargo --version` 和 `cargo install --list`。`CARGO_HOME
 - 为 nvm、Cargo 提供管理器缓存清理，或一键清空 Maven 本地仓库（ADR-0001；Maven 指定范围例外见 ADR-0036）。
 - 为 Corepack 增加按版本选择、护栏删除、废纸篓或环境变量注入（ADR-0041）。
 - 跨管理器的批量清理，或从健康页直接执行。
-- `docker image prune -a`、`docker system prune`、删除容器、删除卷。
+- `docker image prune -a`、`docker system prune`、删除容器、删除具名卷，或在 Server API 低于 1.42 的 daemon 上执行卷清理。
 - 给 uv 传 `--force`（那会绕过 uv 自己的 in-use 检查）。
 - 给 `brew cleanup` 加 `--prune`、`--scrub`、`--prune-prefix`。
 - 卸载非 npm/pnpm 的全局包。
@@ -529,7 +530,7 @@ pnpm test
 - Corepack 方案恰为一步 `corepack cache clean`，不含护栏删除，也不含额外参数
 - Corepack 扫描：默认主目录推导、Unsupported 状态与单条缓存路径、CLI 缺失时为 Missing 且不产出路径
 - uv 参数不含 `--force` / `clean` / `--ci`
-- Docker 参数不含 `-a` / `--all` / `system` / `--volumes` / `container` / `volume`
+- Docker 参数不含 `-a` / `--all` / `system` / `--volumes` / `container`；卷步骤仅在 Server API ≥ 1.42 时执行，否则记为 Skipped
 - Homebrew 参数恰为 `cleanup`，不含额外 prune 开关
 - 多步骤方案的全部成功 / 首步失败（后续 Skipped）/ 后续步骤失败（部分完成）
 - `_npx` 护栏：相对路径被拒、空 cache 值被拒、basename 不符被拒、合法路径通过
@@ -548,7 +549,7 @@ pnpm test
 - 全清型显示实测占用；prune 型（pnpm / uv）不显示数字并给出说明
 - Homebrew 的回收量取自 dry-run 而非路径占用，并展示逐条清单
 - Homebrew 在 dry-run 落地前不提供执行入口
-- Docker 只展示本次会清理的资源类型，卷被排除
+- Docker 展示本次会清理的资源类型；Volumes 行含具名卷，文案注明本次只回收匿名卷
 - 部分完成保留已执行步骤，执行结果与快照核对独立展示，弹窗保持打开
 - Yarn 2+ 在 `Unsupported` 下仍有清理入口；管理器 `Missing` 时没有
 - Corepack 在 `Unsupported` 下仍有清理入口；文案说明需联网重新下载与 `v1` 之外的残留

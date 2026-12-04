@@ -107,17 +107,18 @@ export const cleanupCopy: Partial<Record<ManagerId, CleanupCopy>> = {
     reclaimSource: "pathUsage",
   },
   Docker: {
-    // No `pathKind`: the plan prunes build cache *and* dangling images, so it is
-    // not anchored to one directory. The button lives on the Docker summary,
-    // beside the reclaimable figures that justify it.
+    // No `pathKind`: the plan prunes build cache, dangling images *and*
+    // anonymous unused volumes, so it is not anchored to one directory. The
+    // button lives on the Docker summary, beside the reclaimable figures that
+    // justify it.
     title: "确认执行 Docker 清理",
     description:
-      "将依次执行 docker builder prune -f 和 docker image prune -f，删除构建缓存和 dangling 镜像（无 tag 且无容器引用）。已打 tag 的镜像、容器和卷不会被删除。",
+      "将依次执行 docker builder prune -f、docker image prune -f 和 docker volume prune -f，删除构建缓存、dangling 镜像（无 tag 且无容器引用）和未被任何容器引用的匿名卷。已打 tag 的镜像、容器和具名卷不会被删除；卷删除不可恢复。",
     confirm: "执行清理",
     action: "执行 Docker 清理",
     succeeded: "Docker 清理已完成",
     failed: "Docker 清理失败",
-    reclaimNote: "下方是 Docker 自己报告的可回收空间，覆盖的资源类型比本次清理更广，不代表全部会被回收。",
+    reclaimNote: "下方是 Docker 自己报告的可回收空间，覆盖的资源类型比本次清理更广，不代表全部会被回收；Volumes 行包含具名卷，本次只回收匿名卷。",
   },
   Homebrew: {
     // No `pathKind`: the affordance lives on the dry-run card, not a path card,
@@ -210,8 +211,9 @@ export function cleanupPreviewDetails(manager: ManagerSnapshot | undefined): str
  *
  * Deliberately not aggregated into one number: the rows are pre-formatted
  * strings from `docker system df`, and summing them would mean parsing display
- * text — and a single total would read as a promise the two-step plan cannot
- * make, since `system df` also counts volumes and containers we never remove.
+ * text — and a single total would read as a promise the three-step plan cannot
+ * make, since `system df` also counts containers we never remove and its
+ * Volumes row includes named volumes this plan leaves alone.
  */
 export function dockerReclaimableRows(manager: ManagerSnapshot | undefined): string | null {
   if (manager?.id !== "Docker") return null;
@@ -219,7 +221,7 @@ export function dockerReclaimableRows(manager: ManagerSnapshot | undefined): str
   if (!docker || docker.diskUsageStatus !== "Ready") return null;
 
   const rows = docker.diskUsage
-    .filter((row) => /build\s*cache|image/i.test(row.resourceType))
+    .filter((row) => /build\s*cache|image|volume/i.test(row.resourceType))
     .filter((row) => row.reclaimable)
     .map((row) => `${row.resourceType}: 可回收 ${row.reclaimable}（共 ${row.size}）`);
 

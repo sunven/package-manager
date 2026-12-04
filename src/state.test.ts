@@ -34,6 +34,7 @@ function partiallyCompletedDockerRun(): CacheCleanupRunLike {
         "Failed",
         "docker image prune -f failed",
       ),
+      cleanupStep("docker volume prune -f", "docker volume prune -f", "Skipped"),
     ],
     message: "docker image prune -f failed",
   };
@@ -106,17 +107,18 @@ describe("cache cleanup reporting", () => {
   });
 });
 
-describe("Docker two-step cleanup reporting", () => {
+describe("Docker multi-step cleanup reporting", () => {
   it("says build cache was reclaimed even though image pruning failed", () => {
-    // Docker is the first manager whose plan really has two commands, so this is
-    // the first case where "it failed" would be an outright lie: space was freed.
+    // Docker is the first manager whose plan really has several commands, so
+    // this is the first case where "it failed" would be an outright lie: space
+    // was freed.
     const message = cacheCleanupPartialMessage(partiallyCompletedDockerRun());
 
     expect(message).toContain("已完成：docker builder prune -f");
     expect(message).toContain("未完成：docker image prune -f");
   });
 
-  it("skips the second step when the daemon is unreachable and reports plain failure", () => {
+  it("skips later steps when the daemon is unreachable and reports plain failure", () => {
     const run: CacheCleanupRunLike = {
       outcome: "Failed",
       steps: [
@@ -125,6 +127,7 @@ describe("Docker two-step cleanup reporting", () => {
           stderr: "Cannot connect to the Docker daemon",
         },
         cleanupStep("docker image prune -f", "docker image prune -f", "Skipped"),
+        cleanupStep("docker volume prune -f", "docker volume prune -f", "Skipped"),
       ],
       message: "docker builder prune -f failed",
     };

@@ -25,6 +25,10 @@ pub(crate) enum CleanupStep {
     /// pip has no fixed program: every pip invocation is `<python> -m pip …`, and
     /// the interpreter is resolved at run time. The frontend never supplies it.
     PipCommand { args: &'static [&'static str] },
+    /// `docker volume prune` only excludes named volumes on Engine 23+ (API
+    /// 1.42). The step probes the server API and skips when it cannot prove
+    /// those semantics. See ADR-0042.
+    DockerVolumePrune { args: &'static [&'static str] },
     /// The one exception to delegated cleanup. Requires path-identity assertions.
     GuardedDeletion(GuardedTarget),
 }
@@ -99,8 +103,9 @@ pub(crate) fn cleanup_plan(manager: ManagerId) -> &'static [CleanupStep] {
             program: "brew",
             args: &["cleanup"],
         }],
-        // Build cache, then dangling images only. Never `-a` (that removes
-        // tagged images), never `system prune`, never `--volumes`.
+        // Build cache, dangling images, then anonymous unused volumes. Never
+        // `-a` (that removes tagged images and unused named volumes), never
+        // `system prune`, never `--volumes`. See ADR-0042.
         ManagerId::Docker => &[
             CleanupStep::Command {
                 program: "docker",
@@ -109,6 +114,9 @@ pub(crate) fn cleanup_plan(manager: ManagerId) -> &'static [CleanupStep] {
             CleanupStep::Command {
                 program: "docker",
                 args: &["image", "prune", "-f"],
+            },
+            CleanupStep::DockerVolumePrune {
+                args: &["volume", "prune", "-f"],
             },
         ],
         ManagerId::Pip => &[CleanupStep::PipCommand {
@@ -201,6 +209,26 @@ where
                     }
                 }
             }
+            CleanupStep::DockerVolumePrune { args } => {
+                let owned_args = args.iter().map(|arg| arg.to_string()).collect::<Vec<_>>();
+
+                if stopped {
+                    steps.push(execute_command_step("docker", owned_args, runner, true));
+                    continue;
+                }
+
+                if !docker_supports_anonymous_volume_prune(runner) {
+                    steps.push(CleanupStepResult::skipped(
+                        DOCKER_VOLUME_PRUNE_SKIPPED.to_string(),
+                        None,
+                    ));
+                    continue;
+                }
+
+                let result = execute_command_step("docker", owned_args, runner, false);
+                stopped = result.state == CleanupStepState::Failed;
+                steps.push(result);
+            }
             CleanupStep::GuardedDeletion(target) => {
                 let label = target.label().to_string();
 
@@ -281,6 +309,38 @@ where
 /// Describes a pip step before the interpreter is known.
 fn pip_step_label(args: &[String]) -> String {
     format!("<python> {}", args.join(" "))
+}
+
+/// Shown when the daemon predates Engine 23, where the same command would also
+/// remove unused named volumes.
+const DOCKER_VOLUME_PRUNE_SKIPPED: &str = "docker volume prune -f (requires Docker API 1.42+)";
+
+/// `docker volume prune` only excludes named volumes on servers reporting API
+/// 1.42 or newer. Anything less — including a server that cannot be verified —
+/// must not run the step: older daemons remove unused named volumes too.
+fn docker_supports_anonymous_volume_prune<F>(runner: &F) -> bool
+where
+    F: Fn(&str, &[String], Duration) -> Result<CommandRun, CommandFailure>,
+{
+    let args = vec![
+        "version".to_string(),
+        "--format".to_string(),
+        "{{.Server.APIVersion}}".to_string(),
+    ];
+    let run = match runner("docker", &args, Duration::from_secs(5)) {
+        Ok(run) if run.exit_code == Some(0) => run,
+        _ => return false,
+    };
+    parse_api_version(&run.stdout)
+        .map(|version| version >= (1, 42))
+        .unwrap_or(false)
+}
+
+fn parse_api_version(stdout: &str) -> Option<(u32, u32)> {
+    let mut parts = stdout.trim().split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next()?.parse().ok()?;
+    Some((major, minor))
 }
 
 /// Deletes a guarded target, but only after proving the path is the one intended.
@@ -448,6 +508,7 @@ mod tests {
             .iter()
             .filter_map(|step| match step {
                 CleanupStep::Command { program, args } => Some((*program, args.to_vec())),
+                CleanupStep::DockerVolumePrune { args } => Some(("docker", args.to_vec())),
                 CleanupStep::PipCommand { .. } | CleanupStep::GuardedDeletion(_) => None,
             })
             .collect()
@@ -551,6 +612,7 @@ mod tests {
             vec![
                 ("docker", vec!["builder", "prune", "-f"]),
                 ("docker", vec!["image", "prune", "-f"]),
+                ("docker", vec!["volume", "prune", "-f"]),
             ]
         );
     }
@@ -596,7 +658,8 @@ mod tests {
     }
 
     #[test]
-    fn docker_cleanup_never_prunes_all_images_containers_or_volumes() {
+    fn docker_cleanup_prunes_images_and_anonymous_volumes_without_broad_flags() {
+        let plan = cleanup_plan(ManagerId::Docker);
         let args = plan_commands(ManagerId::Docker)
             .into_iter()
             .flat_map(|(_, args)| args)
@@ -607,7 +670,10 @@ mod tests {
         assert!(!args.contains(&"system"));
         assert!(!args.contains(&"--volumes"));
         assert!(!args.contains(&"container"));
-        assert!(!args.contains(&"volume"));
+        assert!(matches!(
+            plan.last(),
+            Some(CleanupStep::DockerVolumePrune { args }) if *args == ["volume", "prune", "-f"]
+        ));
     }
 
     #[test]
@@ -633,16 +699,90 @@ mod tests {
     #[test]
     fn multi_step_plan_succeeds_when_every_step_succeeds() {
         let result = run_cache_cleanup_with_runner(ManagerId::Docker, &|program, args, timeout| {
-            Ok(fake_run(program, args, timeout, "reclaimed 1GB"))
+            let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+            match refs.as_slice() {
+                ["version", "--format", "{{.Server.APIVersion}}"] => {
+                    Ok(fake_run(program, args, timeout, "1.43\n"))
+                }
+                _ => Ok(fake_run(program, args, timeout, "reclaimed 1GB")),
+            }
         });
 
         assert_eq!(result.outcome, CleanupOutcome::Succeeded);
-        assert_eq!(result.steps.len(), 2);
+        assert_eq!(result.steps.len(), 3);
         assert!(result
             .steps
             .iter()
             .all(|step| step.state == CleanupStepState::Succeeded));
         assert_eq!(result.message, None);
+    }
+
+    #[test]
+    fn volume_prune_runs_when_the_server_keeps_named_volumes_safe() {
+        let result = run_cache_cleanup_with_runner(ManagerId::Docker, &|program, args, timeout| {
+            let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+            match refs.as_slice() {
+                ["version", "--format", "{{.Server.APIVersion}}"] => {
+                    Ok(fake_run(program, args, timeout, "1.42\n"))
+                }
+                _ => Ok(fake_run(program, args, timeout, "reclaimed")),
+            }
+        });
+
+        assert_eq!(result.outcome, CleanupOutcome::Succeeded);
+        assert_eq!(result.steps.len(), 3);
+        assert!(result
+            .steps
+            .iter()
+            .all(|step| step.state == CleanupStepState::Succeeded));
+        assert_eq!(
+            result.steps[2]
+                .command
+                .as_ref()
+                .expect("volume command")
+                .preview,
+            "docker volume prune -f"
+        );
+    }
+
+    #[test]
+    fn volume_prune_is_skipped_on_daemons_older_than_api_1_42() {
+        let result = run_cache_cleanup_with_runner(ManagerId::Docker, &|program, args, timeout| {
+            let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+            match refs.as_slice() {
+                ["version", "--format", "{{.Server.APIVersion}}"] => {
+                    Ok(fake_run(program, args, timeout, "1.41\n"))
+                }
+                ["volume", "prune", "-f"] => {
+                    panic!("volume prune must not run before API 1.42")
+                }
+                _ => Ok(fake_run(program, args, timeout, "reclaimed")),
+            }
+        });
+
+        assert_eq!(result.outcome, CleanupOutcome::Succeeded);
+        assert_eq!(result.steps.len(), 3);
+        assert_eq!(result.steps[2].state, CleanupStepState::Skipped);
+        assert!(result.steps[2].label.contains("1.42"));
+    }
+
+    #[test]
+    fn volume_prune_is_skipped_when_the_server_api_cannot_be_verified() {
+        let result = run_cache_cleanup_with_runner(ManagerId::Docker, &|program, args, timeout| {
+            let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+            match refs.as_slice() {
+                ["version", "--format", "{{.Server.APIVersion}}"] => {
+                    Ok(fake_run(program, args, timeout, "unknown\n"))
+                }
+                ["volume", "prune", "-f"] => {
+                    panic!("volume prune must not run without a verified API")
+                }
+                _ => Ok(fake_run(program, args, timeout, "reclaimed")),
+            }
+        });
+
+        assert_eq!(result.steps[2].state, CleanupStepState::Skipped);
+        assert!(result.steps[2].label.contains("1.42"));
     }
 
     #[test]
@@ -662,8 +802,10 @@ mod tests {
             });
 
         assert_eq!(result.outcome, CleanupOutcome::Failed);
+        assert_eq!(result.steps.len(), 3);
         assert_eq!(result.steps[0].state, CleanupStepState::Failed);
         assert_eq!(result.steps[1].state, CleanupStepState::Skipped);
+        assert_eq!(result.steps[2].state, CleanupStepState::Skipped);
         assert!(result
             .message
             .expect("failure message")
@@ -683,8 +825,10 @@ mod tests {
             });
 
         assert_eq!(result.outcome, CleanupOutcome::PartiallyCompleted);
+        assert_eq!(result.steps.len(), 3);
         assert_eq!(result.steps[0].state, CleanupStepState::Succeeded);
         assert_eq!(result.steps[1].state, CleanupStepState::Failed);
+        assert_eq!(result.steps[2].state, CleanupStepState::Skipped);
         assert_eq!(result.steps[0].stdout, "reclaimed 1GB");
     }
 

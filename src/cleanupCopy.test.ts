@@ -266,13 +266,14 @@ describe("Docker cleanup", () => {
     expect(details).toContain("Images");
   });
 
-  it("leaves volumes out of the reported figures, because the plan never touches them", () => {
+  it("includes Docker's volume figure while the note keeps its scope honest", () => {
     const details = cleanupPreviewDetails(dockerSnapshot("Ready", rows));
 
-    // 9GB of reclaimable volume space must not appear next to a confirm button
-    // that will not reclaim it — and must never be reclaimed at all.
-    expect(details).not.toContain("Local Volumes");
-    expect(details).not.toContain("9GB");
+    // The plan prunes anonymous unused volumes, so Docker's volume figure
+    // belongs beside the button — but that figure counts named volumes too.
+    expect(details).toContain("Local Volumes");
+    expect(details).toContain("9GB");
+    expect(cleanupCopyFor("Docker")?.reclaimNote).toContain("Volumes 行包含具名卷");
   });
 
   it("publishes no single aggregate figure", () => {
@@ -291,12 +292,15 @@ describe("Docker cleanup", () => {
     const copy = cleanupCopyFor("Docker");
 
     expect(copy?.description).toContain("dangling");
-    expect(copy?.description).toContain("已打 tag 的镜像、容器和卷不会被删除");
+    expect(copy?.description).toContain("匿名卷");
+    expect(copy?.description).toContain("具名卷不会被删除");
+    expect(copy?.description).toContain("不可恢复");
     expect(copy?.reclaimNote).toContain("覆盖的资源类型比本次清理更广");
   });
 
   it("keeps Docker off the path cards", () => {
-    // The plan spans build cache and dangling images, so no single path owns it.
+    // The plan spans build cache, dangling images and anonymous volumes, so no
+    // single path owns it.
     expect(cleanupCopyForPath("Docker", "DockerBuildx")).toBeNull();
     expect(cleanupCopyFor("Docker")?.pathKind).toBeUndefined();
   });
