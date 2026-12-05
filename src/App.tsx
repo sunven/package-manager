@@ -15,20 +15,12 @@ import { DiskScanPage } from "./components/DiskScanPage";
 import { diskScanObservationFacts } from "./diskScan";
 import { useSessionRecords } from "./hooks/useSessionRecords";
 import { useOpenCodeSessions } from "./hooks/useOpenCodeSessions";
-import { useCodexWorkflow } from "./hooks/useCodexWorkflow";
-import { CodexSkillsPage } from "./components/CodexSkillsPage";
-import { useClaudeWorkflow } from "./hooks/useClaudeWorkflow";
-import { ClaudeCodePage } from "./components/ClaudeCodePage";
-import { CodexMarketplacesPage } from "./components/CodexMarketplacesPage";
-import { CodexHooksPage } from "./components/CodexHooksPage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { useVscodeStorage } from "./hooks/useVscodeStorage";
 import { useObservationLedger } from "./hooks/useObservationLedger";
 import { useObservationScopes } from "./hooks/useObservationScopes";
 import { managerOrder } from "./constants";
 import {
-  claudeObservationFacts,
-  codexObservationFacts,
   environmentObservationFacts,
   managerObservationFacts,
   openCodeObservationFacts,
@@ -86,18 +78,13 @@ export function App() {
   const projectCleanup = useProjectCleanup();
   const diskScan = useDiskScan();
   const mavenUnused = useMavenUnused();
-  const [activeView, setActiveView] = useState<"health" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "plugins" | "claude" | "settings">("health");
+  const [activeView, setActiveView] = useState<"health" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "settings">("health");
   const [overviewTab, setOverviewTab] = useState("overview");
   const [historyRequest, setHistoryRequest] = useState<HistoryRequest | null>(null);
   const observations = useObservationTools(activeView === "health" && overviewTab === "environment" ? "environment" : null, state.enabledManagers, state.historyRevision);
   const [searchFocus, setSearchFocus] = useState<(SearchTarget & { sequence: number }) | null>(null);
   const focusSequence = useRef(0);
   const locatedSequence = useRef(0);
-  const [claudeTab, setClaudeTab] = useState("marketplaces");
-  const claude = useClaudeWorkflow(activeView === "claude", claudeTab);
-  const [codexTab, setCodexTab] = useState("marketplaces");
-  const [focusedPluginId, setFocusedPluginId] = useState<string | undefined>();
-  const codex = useCodexWorkflow(activeView === "plugins", codexTab);
   const vscodeStorage = useVscodeStorage(activeView === "vscode");
   const sessionRecords = useSessionRecords(activeView === "sessions");
   const openCodeSessions = useOpenCodeSessions(activeView === "sessions");
@@ -140,14 +127,6 @@ export function App() {
       openCodeSessions.scanning,
       openCodeSessions.error,
     );
-    facts["codex:marketplaces"] = codexObservationFacts("marketplaces", codex.extensions.marketplaces);
-    facts["codex:plugins"] = codexObservationFacts("plugins", codex.extensions.plugins);
-    facts["codex:hooks"] = codexObservationFacts("hooks", codex.extensions.hooks);
-    facts["codex:skills"] = codexObservationFacts("skills", codex.skills);
-    facts["claude:marketplaces"] = claudeObservationFacts("marketplaces", claude.state.marketplacesView);
-    facts["claude:plugins"] = claudeObservationFacts("plugins", claude.state.pluginsView);
-    facts["claude:hooks"] = claudeObservationFacts("hooks", claude.state.hooksView);
-    facts["claude:skills"] = claudeObservationFacts("skills", claude.skills);
     return facts;
   }, [
     state.managerSnapshots, state.scanStates,
@@ -157,8 +136,6 @@ export function App() {
     vscodeStorage.scan, vscodeStorage.scanning, vscodeStorage.error,
     sessionRecords.sources,
     openCodeSessions.scan, openCodeSessions.scanning, openCodeSessions.error,
-    codex.extensions.marketplaces, codex.extensions.plugins, codex.extensions.hooks, codex.skills,
-    claude.state.marketplacesView, claude.state.pluginsView, claude.state.hooksView, claude.skills,
   ]);
   const coverage = useMemo(() => buildObservationCoverage({
     records: observationLedger.records,
@@ -177,8 +154,6 @@ export function App() {
   const coverageBusy = state.maintenanceBusy
     || mavenUnused.busy
     || state.scanningAll
-    || codex.locked
-    || claude.locked
     || Boolean(vscodeStorage.operation)
     || Boolean(sessionRecords.operation)
     || Boolean(sessionRecords.openingSession)
@@ -290,32 +265,6 @@ export function App() {
       case "session:opencode":
         setActiveView("sessions");
         return;
-      case "codex:marketplaces":
-      case "codex:plugins":
-        setCodexTab("marketplaces");
-        setActiveView("plugins");
-        return;
-      case "codex:hooks":
-        setCodexTab("hooks");
-        setActiveView("plugins");
-        return;
-      case "codex:skills":
-        setCodexTab("skills");
-        setActiveView("plugins");
-        return;
-      case "claude:marketplaces":
-      case "claude:plugins":
-        setClaudeTab("marketplaces");
-        setActiveView("claude");
-        return;
-      case "claude:hooks":
-        setClaudeTab("hooks");
-        setActiveView("claude");
-        return;
-      case "claude:skills":
-        setClaudeTab("skills");
-        setActiveView("claude");
-        return;
       default: {
         const manager = managerOrder.find((candidate) => managerObservationId(candidate) === item.id);
         if (manager) {
@@ -343,14 +292,6 @@ export function App() {
       case "session:qoder": await sessionRecords.refresh("qoder"); return;
       case "session:qoder-cn": await sessionRecords.refresh("qoder-cn"); return;
       case "session:opencode": await openCodeSessions.refresh(); return;
-      case "codex:marketplaces": await codex.extensions.readMarketplaces(); return;
-      case "codex:plugins": await codex.extensions.readPlugins(); return;
-      case "codex:hooks": await codex.extensions.readHooks(); return;
-      case "codex:skills": await codex.skills.refresh(); return;
-      case "claude:marketplaces": await claude.state.refresh("marketplaces"); return;
-      case "claude:plugins": await claude.state.readPlugins(); return;
-      case "claude:hooks": await claude.state.refresh("hooks"); return;
-      case "claude:skills": await claude.skills.refresh(); return;
     }
   }
 
@@ -394,14 +335,6 @@ export function App() {
         actions.closePackageActions();
         setActiveView("sessions");
       }}
-      onShowCodexPlugins={() => {
-        actions.closePackageActions();
-        setActiveView("plugins");
-      }}
-      onShowClaudeCode={() => {
-        actions.closePackageActions();
-        setActiveView("claude");
-      }}
       onShowHealth={() => {
         actions.closePackageActions();
         setActiveView("health");
@@ -429,54 +362,7 @@ export function App() {
         onShowHistory={showHistoryRecord}
       />
       <div className="telemetry-view-stage" data-view={activeView}>
-        {activeView === "plugins" ? (
-          <div className="view-grid">
-            <Tabs value={codexTab} onValueChange={setCodexTab} role="main" aria-label="Codex 管理">
-              <TabsList aria-label="Codex 管理视图">
-                <TabsTrigger value="marketplaces" disabled={codex.locked}>插件市场</TabsTrigger>
-                <TabsTrigger value="hooks" disabled={codex.locked}>Hooks</TabsTrigger>
-                <TabsTrigger value="skills" disabled={codex.locked}>Skills</TabsTrigger>
-              </TabsList>
-              <TabsContent value="marketplaces">
-                <CodexMarketplacesPage
-                  coverage={{
-                    marketplaces: requireCoverageItem(coverageById, "codex:marketplaces"),
-                    plugins: requireCoverageItem(coverageById, "codex:plugins"),
-                  }}
-                  focusedPluginId={focusedPluginId}
-                  onShowHooks={() => setCodexTab("hooks")}
-                  workflow={codex.extensions}
-                />
-              </TabsContent>
-              <TabsContent value="hooks">
-                <CodexHooksPage
-                  coverageItem={requireCoverageItem(coverageById, "codex:hooks")}
-                  onShowPlugins={() => setCodexTab("marketplaces")}
-                  workflow={codex.extensions}
-                />
-              </TabsContent>
-              <TabsContent value="skills">
-                <CodexSkillsPage
-                  coverageItem={requireCoverageItem(coverageById, "codex:skills")}
-                  onShowPlugins={(pluginId) => { setFocusedPluginId(pluginId); setCodexTab("marketplaces"); }}
-                  workflow={codex.skills}
-                />
-              </TabsContent>
-            </Tabs>
-          </div>
-        ) : activeView === "claude" ? (
-          <ClaudeCodePage
-            coverage={{
-              marketplaces: requireCoverageItem(coverageById, "claude:marketplaces"),
-              plugins: requireCoverageItem(coverageById, "claude:plugins"),
-              hooks: requireCoverageItem(coverageById, "claude:hooks"),
-              skills: requireCoverageItem(coverageById, "claude:skills"),
-            }}
-            onTabChange={setClaudeTab}
-            tab={claudeTab}
-            workflow={claude}
-          />
-        ) : activeView === "sessions" ? (
+        {activeView === "sessions" ? (
           <SessionRecordsPage
             homeDirectory={state.homeDirectory}
             records={sessionRecords}

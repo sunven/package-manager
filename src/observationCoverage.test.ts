@@ -54,13 +54,13 @@ function item(coverage: ReturnType<typeof build>, id: ObservationItemId): Observ
 }
 
 describe("observation coverage model", () => {
-  it("contains the 32-item catalog in fixed groups", () => {
-    expect(OBSERVATION_ITEMS).toHaveLength(32);
-    expect(new Set(OBSERVATION_ITEMS.map((entry) => entry.id)).size).toBe(32);
+  it("contains the 24-item catalog in fixed groups", () => {
+    expect(OBSERVATION_ITEMS).toHaveLength(24);
+    expect(new Set(OBSERVATION_ITEMS.map((entry) => entry.id)).size).toBe(24);
     const coverage = build();
-    expect(coverage.items).toHaveLength(32);
+    expect(coverage.items).toHaveLength(24);
     expect(coverage.groups.map((group) => group.id)).toEqual([
-      "managers", "environment", "project", "disk", "vscode", "sessions", "codex", "claude",
+      "managers", "environment", "project", "disk", "vscode", "sessions",
     ]);
   });
 
@@ -184,11 +184,11 @@ describe("observation coverage model", () => {
 
   it("counts observed, partial, unobserved and attention without percentages", () => {
     const empty = build();
-    expect(empty.summary).toMatchObject({ observed: 0, notObserved: 32, attention: 32, disabled: 0 });
+    expect(empty.summary).toMatchObject({ observed: 0, notObserved: 24, attention: 24, disabled: 0 });
     const observed = build({ facts: { environment: fact({ success: success() }) } });
-    expect(observed.summary).toMatchObject({ observed: 1, partial: 0, notObserved: 31, attention: 31 });
+    expect(observed.summary).toMatchObject({ observed: 1, partial: 0, notObserved: 23, attention: 23 });
     const partial = build({ facts: { environment: fact({ success: success({ completeness: "partial" }) }) } });
-    expect(partial.summary).toMatchObject({ observed: 1, partial: 1, attention: 32 - 1 + 1 });
+    expect(partial.summary).toMatchObject({ observed: 1, partial: 1, attention: 24 - 1 + 1 });
   });
 
   it("exposes source actions and formats observation times", () => {
@@ -196,7 +196,7 @@ describe("observation coverage model", () => {
     expect(item(coverage, "manager:npm").actions.adjustScope).toBe(true);
     expect(item(coverage, "manager:npm").actions.refresh).toBe(false);
     expect(item(coverage, "environment").actions.refresh).toBe(true);
-    expect(item(coverage, "codex:skills").actions.refresh).toBe(true);
+    expect(item(coverage, "session:opencode").actions.refresh).toBe(true);
 
     const now = 10 * 24 * 60 * 60 * 1000;
     expect(relativeObservationTime(now - 30_000, now)).toBe("刚刚");
@@ -210,7 +210,7 @@ describe("observation coverage model", () => {
   it("indexes coverage and requires every observation item", () => {
     const coverage = build();
     const index = indexObservationCoverage(coverage);
-    expect(index.size).toBe(32);
+    expect(index.size).toBe(24);
     expect(requireCoverageItem(index, "manager:npm")).toBe(item(coverage, "manager:npm"));
     expect(() => requireCoverageItem(index, "unknown" as ObservationItemId)).toThrow("unknown");
   });

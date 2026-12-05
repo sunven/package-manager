@@ -21,12 +21,6 @@ pub(crate) enum ProcessOutcome {
     WaitFailed(std::io::Error),
 }
 
-#[derive(Clone, Copy)]
-pub(crate) enum ProcessCleanup {
-    OnWaitFailure,
-    Always,
-}
-
 struct Process {
     child: Child,
     cleanup_on_drop: bool,
@@ -53,7 +47,6 @@ pub(crate) fn run_process<T>(
     command: &mut Command,
     timeout: Duration,
     started: Option<Instant>,
-    cleanup: ProcessCleanup,
     collect: impl FnOnce(ProcessOutcome, &mut File, &mut File) -> T,
 ) -> Result<T, ProcessStartError> {
     let mut stdout = tempfile::tempfile().map_err(ProcessStartError::Capture)?;
@@ -80,7 +73,7 @@ pub(crate) fn run_process<T>(
     let outcome = loop {
         match process.child.try_wait() {
             Ok(Some(status)) => {
-                process.cleanup_on_drop = matches!(cleanup, ProcessCleanup::Always);
+                process.cleanup_on_drop = false;
                 break ProcessOutcome::Exited(status);
             }
             Ok(None) if started.elapsed() >= timeout => {
@@ -174,7 +167,6 @@ pub(crate) fn run_command(
         &mut command,
         timeout,
         Some(started),
-        ProcessCleanup::OnWaitFailure,
         |outcome, stdout, stderr| match outcome {
             ProcessOutcome::Exited(status) => {
                 let (stdout, stderr) = read_output(stdout)

@@ -9,14 +9,12 @@ import {
   HardDrives,
   Moon,
   Package,
-  Robot,
   Sun,
-  TerminalWindow,
   Trash as Trash2,
 } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/button";
 
-type ViewId = "health" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "plugins" | "claude" | "settings";
+type ViewId = "health" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "settings";
 
 const observeViews: { id: ViewId; label: string; icon: typeof House }[] = [
   { id: "health", label: "总览", icon: House },
@@ -31,11 +29,6 @@ const maintainViews: { id: ViewId; label: string; icon: typeof House }[] = [
   { id: "sessions", label: "会话记录", icon: MessagesSquare },
 ];
 
-const extensionViews: { id: ViewId; label: string; icon: typeof House }[] = [
-  { id: "plugins", label: "Codex", icon: TerminalWindow },
-  { id: "claude", label: "Claude Code", icon: Robot },
-];
-
 export function Shell({
   children,
   search,
@@ -46,8 +39,6 @@ export function Shell({
   onShowDiskScan,
   onShowVscodeStorage,
   onShowSessionRecords,
-  onShowCodexPlugins,
-  onShowClaudeCode,
   onShowManagers,
   onShowSettings,
   onToggleTheme,
@@ -63,8 +54,6 @@ export function Shell({
   onShowDiskScan: () => void;
   onShowVscodeStorage: () => void;
   onShowSessionRecords: () => void;
-  onShowCodexPlugins: () => void;
-  onShowClaudeCode: () => void;
   onShowManagers: () => void;
   onShowSettings: () => void;
   onToggleTheme: () => void;
@@ -75,7 +64,7 @@ export function Shell({
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationId = useId();
   const navigationToggle = useRef<HTMLButtonElement>(null);
-  const activeLabel = [...observeViews, ...maintainViews, ...extensionViews]
+  const activeLabel = [...observeViews, ...maintainViews]
     .find((view) => view.id === activeView)?.label ?? "设置";
   const handlers: Record<ViewId, () => void> = {
     health: onShowHealth,
@@ -85,8 +74,6 @@ export function Shell({
     disk: onShowDiskScan,
     vscode: onShowVscodeStorage,
     sessions: onShowSessionRecords,
-    plugins: onShowCodexPlugins,
-    claude: onShowClaudeCode,
     settings: onShowSettings,
   };
   const renderViews = (views: typeof observeViews) => views.map((view) => {
@@ -175,10 +162,6 @@ export function Shell({
             <div className="studio-nav-group">
               <p className="studio-nav-label">维护</p>
               {renderViews(maintainViews)}
-            </div>
-            <div className="studio-nav-group">
-              <p className="studio-nav-label">扩展</p>
-              {renderViews(extensionViews)}
             </div>
             <div className="studio-nav-group studio-nav-foot">
               {renderViews([{ id: "settings", label: "设置", icon: Settings }])}

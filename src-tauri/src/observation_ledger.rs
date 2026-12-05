@@ -1,5 +1,3 @@
-use crate::claude_cli;
-use crate::codex_plugins;
 use crate::environment_inspection;
 use crate::session_records;
 use crate::types::ManagerId;
@@ -36,13 +34,6 @@ const ITEM_IDS: &[&str] = &[
     "session:grok",
     "session:qoder",
     "session:qoder-cn",
-    "codex:marketplaces",
-    "codex:plugins",
-    "codex:hooks",
-    "codex:skills",
-    "claude:extensions",
-    "claude:hooks",
-    "claude:skills",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -241,45 +232,6 @@ pub(crate) fn scopes(enabled_managers: &[ManagerId]) -> BTreeMap<String, Option<
                 }),
             );
         }
-    }
-    if let Ok(home) = codex_plugins::resolve_home() {
-        let config = home.join("config.toml");
-        let base = format!("codex:{}", home.display());
-        for id in ["codex:marketplaces", "codex:plugins", "codex:hooks"] {
-            scopes.insert(
-                id.into(),
-                Some(ObservationScope {
-                    key: format!("{base}\n{}", config.display()),
-                    label: "Codex home + 配置".into(),
-                }),
-            );
-        }
-        scopes.insert(
-            "codex:skills".into(),
-            Some(ObservationScope {
-                key: base,
-                label: "Codex home".into(),
-            }),
-        );
-    }
-    if let Ok(home) = claude_cli::resolve_home() {
-        let base = format!("claude:{}", home.display());
-        for id in ["claude:extensions", "claude:skills"] {
-            scopes.insert(
-                id.into(),
-                Some(ObservationScope {
-                    key: base.clone(),
-                    label: "Claude 配置目录".into(),
-                }),
-            );
-        }
-        scopes.insert(
-            "claude:hooks".into(),
-            Some(ObservationScope {
-                key: format!("{base}\n{}", home.join("settings.json").display()),
-                label: "Claude 配置目录 + settings.json".into(),
-            }),
-        );
     }
     scopes
 }
@@ -501,12 +453,12 @@ mod tests {
     fn success_clears_invalidation_and_attempt_keeps_it() {
         let dir = tempfile::tempdir().unwrap();
         let state = ObservationLedgerState::new(dir.path().join("observation-ledger.json"));
-        state.record(success("codex:hooks", 10, "scope")).unwrap();
-        state.record(invalidate("codex:hooks", 20)).unwrap();
+        state.record(success("environment", 10, "scope")).unwrap();
+        state.record(invalidate("environment", 20)).unwrap();
         assert!(state.load().records[0].invalidated.is_some());
-        state.record(attempt("codex:hooks", 30, "scope")).unwrap();
+        state.record(attempt("environment", 30, "scope")).unwrap();
         assert!(state.load().records[0].invalidated.is_some());
-        state.record(success("codex:hooks", 40, "scope")).unwrap();
+        state.record(success("environment", 40, "scope")).unwrap();
         assert!(state.load().records[0].invalidated.is_none());
         assert_eq!(
             state.load().records[0]

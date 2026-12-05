@@ -88,14 +88,6 @@ const REFRESHABLE = new Set<ObservationItemId>([
   "session:qoder",
   "session:qoder-cn",
   "session:opencode",
-  "codex:marketplaces",
-  "codex:plugins",
-  "codex:hooks",
-  "codex:skills",
-  "claude:marketplaces",
-  "claude:plugins",
-  "claude:hooks",
-  "claude:skills",
 ]);
 
 const MANAGER_IDS = new Map(managerOrder.map((manager) => [managerObservationId(manager), manager]));

@@ -20,8 +20,6 @@ const defaultExpanded: Record<ObservationGroupId, boolean> = {
   disk: true,
   vscode: true,
   sessions: true,
-  codex: false,
-  claude: false,
 };
 
 export function ObservationCoveragePage({

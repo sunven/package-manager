@@ -4,9 +4,7 @@ export type ObservationGroupId =
   | "project"
   | "disk"
   | "vscode"
-  | "sessions"
-  | "codex"
-  | "claude";
+  | "sessions";
 
 export type ObservationItemId =
   | "manager:npm"
@@ -32,15 +30,7 @@ export type ObservationItemId =
   | "session:opencode"
   | "session:grok"
   | "session:qoder"
-  | "session:qoder-cn"
-  | "codex:marketplaces"
-  | "codex:plugins"
-  | "codex:hooks"
-  | "codex:skills"
-  | "claude:marketplaces"
-  | "claude:plugins"
-  | "claude:hooks"
-  | "claude:skills";
+  | "session:qoder-cn";
 
 export interface ObservationItem {
   id: ObservationItemId;
@@ -55,8 +45,6 @@ export const OBSERVATION_GROUPS: { id: ObservationGroupId; label: string }[] = [
   { id: "disk", label: "磁盘扫描" },
   { id: "vscode", label: "VS Code 工作区存储" },
   { id: "sessions", label: "会话记录" },
-  { id: "codex", label: "Codex" },
-  { id: "claude", label: "Claude Code" },
 ];
 
 export const OBSERVATION_ITEMS: ObservationItem[] = [
@@ -84,14 +72,6 @@ export const OBSERVATION_ITEMS: ObservationItem[] = [
   { id: "session:grok", group: "sessions", label: "Grok Build 会话记录" },
   { id: "session:qoder", group: "sessions", label: "Qoder 会话记录" },
   { id: "session:qoder-cn", group: "sessions", label: "Qoder CN 会话记录" },
-  { id: "codex:marketplaces", group: "codex", label: "Codex 市场" },
-  { id: "codex:plugins", group: "codex", label: "Codex 插件" },
-  { id: "codex:hooks", group: "codex", label: "Codex Hooks" },
-  { id: "codex:skills", group: "codex", label: "Codex Skills" },
-  { id: "claude:marketplaces", group: "claude", label: "Claude 市场" },
-  { id: "claude:plugins", group: "claude", label: "Claude 插件" },
-  { id: "claude:hooks", group: "claude", label: "Claude Hooks" },
-  { id: "claude:skills", group: "claude", label: "Claude Skills" },
 ];
 
 export const OBSERVATION_ITEM_BY_ID = new Map<ObservationItemId, ObservationItem>(

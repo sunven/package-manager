@@ -21,13 +21,6 @@ function coverageFixture() {
       invalidated: null,
       currentScope: { key: "vscode:/storage", label: "VS Code 工作区存储" },
     },
-    "codex:hooks": {
-      phase: "idle",
-      success: { at: null, scope: "codex:/codex\n/codex/config.toml", scopeLabel: "Codex home + 配置", completeness: "complete", note: "总开关关闭，无法枚举" },
-      failure: null,
-      invalidated: null,
-      currentScope: { key: "codex:/codex\n/codex/config.toml", label: "Codex home + 配置" },
-    },
   };
   const records: Partial<Record<ReturnType<typeof managerObservationId> | "environment", ObservationRecord>> = {
     environment: {
@@ -97,11 +90,6 @@ describe("observation coverage page", () => {
     fireEvent.click(project.getByRole("button", { name: "调整范围" }));
     expect(adjust).toHaveBeenCalledWith(expect.objectContaining({ id: "project-scan" }));
 
-    expect(screen.queryByText("Codex 市场")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "展开Codex" }));
-    expect(screen.getByText("Codex 市场")).toBeTruthy();
-    expect(row("codex:hooks").getByText(/总开关关闭/)).toBeTruthy();
-
     fireEvent.click(screen.getByRole("button", { name: "扫描已启用管理器" }));
     expect(refreshManagers).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "刷新全部" })).toBeNull();
@@ -113,11 +101,11 @@ describe("observation coverage page", () => {
         managerFixture("Npm", { scopeKey: "manager:observed" }),
         { phase: "idle", scannedAt: 10, error: null },
       ),
-      "codex:hooks": {
+      "vscode-storage": {
         phase: "idle",
         success: null,
         failure: null,
-        invalidated: { at: 20, reason: "插件已变化" },
+        invalidated: { at: 20, reason: "存储已变化" },
         currentScope: null,
       },
     };
@@ -145,10 +133,9 @@ describe("observation coverage page", () => {
     expect(npm.getByText(/范围已变化：上次/)).toBeTruthy();
     expect(npm.getByText(/当前范围/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "展开Codex" }));
-    const hooks = row("codex:hooks");
-    expect(hooks.getByText("已失效")).toBeTruthy();
-    expect(hooks.getByText(/失效于/)).toBeTruthy();
-    expect(hooks.getByText(/插件已变化/)).toBeTruthy();
+    const storage = row("vscode-storage");
+    expect(storage.getByText("已失效")).toBeTruthy();
+    expect(storage.getByText(/失效于/)).toBeTruthy();
+    expect(storage.getByText(/存储已变化/)).toBeTruthy();
   });
 });
