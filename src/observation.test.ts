@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { locateSearchTarget, searchManagers } from "./globalSearch";
 import { compareSnapshots, snapshotDraft, type ArchivedSnapshot } from "./managerHistory";
 import { managerFixture } from "./test/fixtures";
 import type { ManagerId, PackageRow } from "./types";
@@ -8,24 +7,6 @@ const pkg = (name: string, version = "1", changes: Partial<PackageRow> = {}): Pa
 function archive(id: string, packages: PackageRow[], managerId: ManagerId = "Npm"): ArchivedSnapshot {
   return { ...snapshotDraft(managerFixture(managerId, { scopeKey: "same-root", packages }), null), id, capturedAt: Number(id) };
 }
-
-describe("cross-manager lookup", () => {
-  it("keeps same-named packages and runtime installations distinct and excludes disabled managers", () => {
-    const snapshots = { Npm: managerFixture("Npm", { packages: [pkg("toolbox"), pkg("tool")] }), Pnpm: managerFixture("Pnpm", { packages: [pkg("tool")] }), Nvm: managerFixture("Nvm", { packages: [pkg("node", "20"), pkg("node", "22")] }) };
-    expect(searchManagers(["Npm", "Pnpm"], snapshots, " TOOL ").map((r) => [r.managerId, r.name])).toEqual([["Npm", "tool"], ["Pnpm", "tool"], ["Npm", "toolbox"]]);
-    const nodes = searchManagers(["Nvm"], snapshots, "node");
-    expect(new Set(nodes.map((n) => n.observationId)).size).toBe(2);
-    expect(searchManagers(["Pnpm"], snapshots, "tool")).toHaveLength(1);
-  });
-  it("matches hidden paths and re-resolves stable identity after row order changes", () => {
-    const manager = managerFixture("Npm", { packages: [pkg("a"), pkg("tool", "2", { path: "/long/bin/tool" })], paths: [{ kind: "GlobalModules", label: "全局目录", path: "/modules", size: { status: "Pending", bytes: null, human: null, files: 0, directories: 0, skipped: 0, message: null } }] });
-    const target = searchManagers(["Npm"], { Npm: manager }, "/long")[0];
-    expect(locateSearchTarget(target, { ...manager, packages: [...manager.packages].reverse() })).toBe(0);
-    expect(locateSearchTarget(target, { ...manager, packages: [] })).toBe(-1);
-    expect(searchManagers(["Npm"], { Npm: manager }, "/modules")[0].kind).toBe("path");
-    expect(locateSearchTarget(target, { ...manager, packages: [manager.packages[1], manager.packages[1]] })).toBe(-1);
-  });
-});
 
 describe("snapshot comparison", () => {
   it("compares package additions, removals and versions", () => {

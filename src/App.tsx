@@ -1,12 +1,10 @@
-import { GlobalSearch } from "./components/GlobalSearch";
 import { EnvironmentPanel } from "./components/ObservationTools";
 import { ObservationCoveragePage } from "./components/ObservationCoveragePage";
 import { HistoryPage, type HistoryRequest } from "./components/HistoryPage";
 import { useObservationTools } from "./hooks/useObservationTools";
-import { locateSearchTarget, type SearchTarget } from "./globalSearch";
 import { toast } from "sonner";
 import { Alert, AlertTitle, AlertDescription } from "../components/ui/alert";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
 import { buildDevelopmentHealthSummary } from "./developmentHealth";
 import { usePackageManagers } from "./hooks/usePackageManagers";
 import { useProjectCleanup } from "./hooks/useProjectCleanup";
@@ -82,9 +80,6 @@ export function App() {
   const [overviewTab, setOverviewTab] = useState("overview");
   const [historyRequest, setHistoryRequest] = useState<HistoryRequest | null>(null);
   const observations = useObservationTools(activeView === "health" && overviewTab === "environment" ? "environment" : null, state.enabledManagers, state.historyRevision);
-  const [searchFocus, setSearchFocus] = useState<(SearchTarget & { sequence: number }) | null>(null);
-  const focusSequence = useRef(0);
-  const locatedSequence = useRef(0);
   const vscodeStorage = useVscodeStorage(activeView === "vscode");
   const sessionRecords = useSessionRecords(activeView === "sessions");
   const openCodeSessions = useOpenCodeSessions(activeView === "sessions");
@@ -230,18 +225,6 @@ export function App() {
     setActiveView("history");
   }
 
-  function locate(target: SearchTarget) {
-    if (!state.enabledManagers.includes(target.managerId) || locateSearchTarget(target, state.managerSnapshots[target.managerId]) < 0) {
-      toast.warning("条目已变化，请重新搜索或刷新对应管理器。");
-      return;
-    }
-    actions.closePackageActions();
-    actions.setHomebrewFilter("All"); actions.setMavenFilter("All"); actions.setPipFilter("All");
-    actions.selectManager(target.managerId);
-    setSearchFocus({ ...target, sequence: ++focusSequence.current });
-    setActiveView("managers");
-  }
-
   function showCoverageItem(item: ObservationCoverageItem) {
     actions.closePackageActions();
     switch (item.id) {
@@ -295,28 +278,8 @@ export function App() {
     }
   }
 
-  useEffect(() => {
-    if (!searchFocus || searchFocus.sequence === locatedSequence.current || activeView !== "managers" || selectedManager !== searchFocus.managerId) return;
-    let element: HTMLElement | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = requestAnimationFrame(() => {
-      const index = locateSearchTarget(searchFocus, currentManager ?? undefined);
-      const attribute = searchFocus.kind === "package" ? "data-package-observation" : "data-path-observation";
-      element = Array.from(document.querySelectorAll<HTMLElement>(`[${attribute}]`)).find((node) => node.getAttribute(attribute) === searchFocus.observationId);
-      locatedSequence.current = searchFocus.sequence;
-      if (index < 0 || !element) { toast.warning("条目已变化，请重新搜索。"); return; }
-      if (searchFocus.kind === "package") actions.selectPackage(index);
-      element.scrollIntoView?.({ block: "center", inline: "nearest" });
-      (searchFocus.kind === "package" ? element.querySelector<HTMLElement>("button") : element)?.focus({ preventScroll: true });
-      element.classList.add("observation-located");
-      timer = setTimeout(() => element?.classList.remove("observation-located"), 1800);
-    });
-    return () => { cancelAnimationFrame(frame); if (timer) clearTimeout(timer); element?.classList.remove("observation-located"); };
-  }, [searchFocus, activeView, selectedManager, currentManager]);
-
   return (
     <Shell
-      search={<GlobalSearch managers={state.enabledManagers} snapshots={state.managerSnapshots} scanStates={state.scanStates} homeDirectory={state.homeDirectory} busy={state.maintenanceBusy || state.scanningAll} onRefresh={() => void actions.refreshEnabled()} onLocate={locate} />}
       activeView={activeView}
       managerCount={state.enabledManagers.length}
       onShowProjectCleanup={() => {
@@ -497,7 +460,7 @@ export function App() {
             <main className="studio-manager-columns">
               <Panel className="overflow-hidden">
                 <PackageTable
-                  key={`${selectedManager}:${searchFocus?.sequence ?? 0}`}
+                  key={selectedManager}
                   homeDirectory={state.homeDirectory}
                   manager={currentManager}
                   menuOpenIndex={state.openPackageActionMenuIndex}
@@ -539,7 +502,6 @@ export function App() {
                 />
                 <h2 className="rail-title">路径与缓存</h2>
                 <PathPanel
-                  focusedPath={searchFocus?.managerId === selectedManager && searchFocus.kind === "path" ? searchFocus.observationId : undefined}
                   homeDirectory={state.homeDirectory}
                   manager={currentManager}
                   onCopyCleanupCommand={() => void actions.copyCleanupCommand()}

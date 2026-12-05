@@ -73,10 +73,10 @@ describe("SettingsPage", () => {
   it("shows enabled package manager settings and locks the final enabled manager", () => {
     renderSettings({ enabledManagers: ["Pnpm"] });
 
-    expect(screen.getByText("启用的包管理器")).toBeTruthy();
+    expect(screen.getByText("包管理器")).toBeTruthy();
     expect(screen.getByText("已启用 1 / 14")).toBeTruthy();
     expect(screen.getByText("pnpm")).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "启用 pnpm" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("switch", { name: "启用 pnpm" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("shows the app update section with the current version", () => {
@@ -91,7 +91,7 @@ describe("SettingsPage", () => {
     const onSortManagers = vi.fn();
     renderSettings({ onSetManagerEnabled, onSortManagers });
 
-    fireEvent.click(screen.getByRole("button", { name: "全选" }));
+    fireEvent.click(screen.getByRole("button", { name: "全部启用" }));
     expect(onSetManagerEnabled).toHaveBeenCalledTimes(managerOrder.length - 2);
     expect(onSetManagerEnabled).toHaveBeenCalledWith("Homebrew", true);
 
@@ -99,10 +99,18 @@ describe("SettingsPage", () => {
     expect(onSortManagers).toHaveBeenCalledTimes(1);
   });
 
+  it("toggles a manager from its switch", () => {
+    const onSetManagerEnabled = vi.fn();
+    renderSettings({ onSetManagerEnabled });
+
+    fireEvent.click(screen.getByRole("switch", { name: "启用 Homebrew" }));
+    expect(onSetManagerEnabled).toHaveBeenCalledWith("Homebrew", true);
+  });
+
   it("disables select all when every manager is enabled", () => {
     renderSettings({ enabledManagers: managerOrder });
 
-    expect(screen.getByRole("button", { name: "全选" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "全部启用" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("reorders managers when a card is dropped onto another", () => {

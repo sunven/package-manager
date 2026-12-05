@@ -33,8 +33,11 @@ Clean Up is a desktop workspace for observing and maintaining local development 
 
 - Primary: pear stock, 16px radius, 40px app height, solid lower edge and a short press response.
 - Secondary: paper stock; blue links; selected tabs use ink with paper text.
+- Switches: enablement toggles use an ink track when on; the pear accent stays with primary actions.
 - Fields: neutral paper, 14px radius, visible border, immediate blue focus outline.
 - Lists and tables: aligned data, separate headings, horizontal scrolling confined to tables.
+- Topbar: the active destination name sits at the left as the window title; scanning status and the theme toggle stay at the right.
+- Settings sheets: flat 16px panels with a soft 1px shadow in light mode and no shadow in dark; section heads sit on the sheet with a hairline divider, and toggle rows use an 8px radius.
 - States: retain existing loading, empty, failed and populated states and confirmations.
 
 ## Motion

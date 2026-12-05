@@ -6,9 +6,10 @@ import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/clos
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
 import { managerLabels } from "../constants";
 import type { DisplayStatus, ManagerId, ManagerSnapshot } from "../types";
-import { Checkbox } from "../../components/ui/checkbox";
+import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
 import { AppUpdatePanel, type AppUpdatePanelProps } from "./AppUpdatePanel";
+import { ManagerMark } from "./ManagerMark";
 import { PageHeader, Panel, PanelHead, StatusBadge } from "./ui";
 
 export function SettingsPage({
@@ -42,11 +43,8 @@ export function SettingsPage({
 
   return (
     <main className="view-grid hum-settings-page">
-      <PageHeader
-        title="设置"
-        description="选择要显示和扫描的包管理器，不会安装或卸载它们。拖动卡片可调整顺序，至少保留一个已启用管理器。"
-      />
-      <p className="sr-only" id="manager-settings-help">选择要显示和扫描的包管理器，不会安装或卸载它们。拖动卡片可调整顺序，至少保留一个已启用管理器。</p>
+      <PageHeader title="设置" />
+      <p className="sr-only" id="manager-settings-help">选择要显示和扫描的包管理器。拖动调整顺序，至少保留一个已启用管理器。</p>
       <Panel className="hum-settings-managers overflow-hidden">
         <PanelHead
           action={
@@ -58,26 +56,26 @@ export function SettingsPage({
                 type="button"
                 variant="outline"
               >
-                全选
+                全部启用
               </Button>
               <Button onClick={onSortManagers} size="sm" type="button" variant="outline">
                 按名称排序
               </Button>
-              <span className="whitespace-nowrap text-xs text-muted-foreground">
+              <span className="hum-settings-count">
                 已启用 {enabledManagers.length} / {managerOrder.length}
               </span>
             </div>
           }
-          title="启用的包管理器"
+          title="包管理器"
         />
-        <div className="hum-settings-manager-grid grid grid-cols-1 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
+        <div className="hum-settings-manager-grid">
           {managerOrder.map((managerId) => {
             const enabled = enabledSet.has(managerId);
             const locked = managerId === lockedManager || (enabled && enabledManagers.length === 1);
             const manager = managerSnapshots[managerId];
             const status: DisplayStatus = scanningManagers.has(managerId) ? "Scanning" : manager?.status ?? "Not scanned";
             return (
-              <ManagerSettingCard
+              <ManagerSettingRow
                 enabled={enabled}
                 key={managerId}
                 locked={locked}
@@ -111,7 +109,7 @@ export function SettingsPage({
   );
 }
 
-function ManagerSettingCard({
+function ManagerSettingRow({
   enabled,
   locked,
   managerId,
@@ -190,9 +188,7 @@ function ManagerSettingCard({
 
   return (
     <label
-      className={`hum-settings-manager grid min-h-10 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 ${
-        locked ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted/60"
-      }`}
+      className="hum-settings-manager"
       data-dragging={dragging || undefined}
       data-drop-position={dropEdge === "left" ? "before" : dropEdge === "right" ? "after" : undefined}
       data-enabled={enabled}
@@ -208,20 +204,23 @@ function ManagerSettingCard({
       >
         <DotsSixVertical />
       </span>
-      <span className="grid min-w-0 gap-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-medium">{managerLabels[managerId]}</span>
+      <ManagerMark id={managerId} />
+      <span className="hum-settings-manager-copy">
+        <span className="hum-settings-manager-name">
+          <span className="truncate">{managerLabels[managerId]}</span>
           <StatusBadge className="shrink-0" status={status} />
         </span>
-        {version ? <span className="truncate text-xs text-muted-foreground">{version}</span> : null}
+        {version ? <span className="hum-settings-manager-version">{version}</span> : null}
       </span>
-      <Checkbox
+      <Switch
         aria-describedby="manager-settings-help"
         aria-label={`启用 ${managerLabels[managerId]}`}
         checked={enabled}
         disabled={locked}
         onCheckedChange={(checked) => onSetManagerEnabled(managerId, checked === true)}
+        title={locked ? "至少保留一个已启用管理器" : undefined}
       />
     </label>
   );
 }
+

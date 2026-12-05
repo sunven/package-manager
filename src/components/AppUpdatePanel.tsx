@@ -59,7 +59,7 @@ export function AppUpdatePanel({ view, onCheck, onDownload, onSkip }: AppUpdateP
     <Panel className="hum-settings-update overflow-hidden">
       <PanelHead
         action={
-          <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">
+          <span className="hum-version whitespace-nowrap text-xs font-medium text-muted-foreground">
             {view.currentVersion ? `当前版本 v${view.currentVersion}` : "版本未知"}
           </span>
         }

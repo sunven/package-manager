@@ -31,7 +31,6 @@ const maintainViews: { id: ViewId; label: string; icon: typeof House }[] = [
 
 export function Shell({
   children,
-  search,
   activeView,
   onShowHealth,
   onShowHistory,
@@ -46,7 +45,6 @@ export function Shell({
   theme,
 }: {
   children: React.ReactNode;
-  search?: React.ReactNode;
   activeView: ViewId;
   onShowHealth: () => void;
   onShowHistory: () => void;
@@ -97,7 +95,7 @@ export function Shell({
     <div className="studio-shell">
       <a className="skip-link" href="#main-content">跳到主内容</a>
       <header className="studio-topbar" data-tauri-drag-region="deep">
-        {search}
+        <p className="studio-topbar-title">{activeLabel}</p>
         <div className="studio-top-actions">
           <p className="studio-online" data-scanning={scanning}>
             {scanning ? "扫描中" : "按需扫描"}
