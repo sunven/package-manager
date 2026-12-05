@@ -420,8 +420,11 @@ export function App() {
             }}
             lockedManager={state.lockedManager}
             enabledManagers={state.enabledManagers}
+            managerOrder={state.managerOrderPreference}
             managerSnapshots={state.managerSnapshots}
+            onReorderManagers={actions.reorderManagers}
             onSetManagerEnabled={actions.setManagerEnabled}
+            onSortManagers={actions.sortManagersByName}
             scanningManagers={state.scanningManagers}
           />
         ) : activeView === "health" ? (

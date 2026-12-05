@@ -21,7 +21,8 @@
         "minWidth": 960,
         "minHeight": 620,
         "titleBarStyle": "Overlay",
-        "acceptFirstMouse": true
+        "acceptFirstMouse": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {

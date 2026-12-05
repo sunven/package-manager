@@ -205,7 +205,7 @@
 .studio-nav-item:hover { background: var(--card); color: var(--foreground); }
 .studio-nav-item[aria-current="page"] { background: var(--card); color: var(--foreground); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }
 .studio-nav-foot { margin-top: auto; padding-top: var(--space-md); }
-.studio-main { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: clip; padding: var(--gutter) var(--gutter) var(--space-2xl); }
+.studio-main { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: clip; padding: var(--space-xs); }
 .studio-main > * + .telemetry-view-stage, .studio-main > .app-notice + * { margin-top: var(--space-lg); }
 .studio-main:focus-visible { outline-offset: -4px; }
 .app-notice { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); }
@@ -317,8 +317,14 @@
 .hum-project-tools { margin-top: var(--space-md); }
 .hum-project-results, .hum-vscode-summary { display: grid; gap: var(--space-md); }
 .hum-settings-manager-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); padding: var(--space-md); background: transparent; }
-.hum-settings-manager { min-width: 0; border-radius: var(--radius-stock); background: var(--secondary); padding: var(--space-md); }
+.hum-settings-manager { position: relative; min-width: 0; border-radius: var(--radius-stock); background: var(--secondary); padding: var(--space-md); }
 .hum-settings-manager[data-enabled="true"] { background: var(--secondary); box-shadow: inset 3px 0 0 var(--hum-mint); }
+.hum-settings-manager-grip { display: grid; width: 16px; height: 24px; place-items: center; color: var(--muted-foreground); cursor: grab; touch-action: none; user-select: none; }
+.hum-settings-manager-grip svg { width: 16px; height: 16px; }
+.hum-settings-manager[data-dragging="true"] { opacity: 0.5; }
+.hum-settings-manager[data-drop-position]::after { position: absolute; inset-block: var(--space-xs); width: 3px; border-radius: 999px; background: var(--primary); content: ""; }
+.hum-settings-manager[data-drop-position="before"]::after { inset-inline-start: calc(-1 * var(--space-2xs)); }
+.hum-settings-manager[data-drop-position="after"]::after { inset-inline-end: calc(-1 * var(--space-2xs)); }
 .hum-settings-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-lg); }
 .hum-history-workspace { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
 .hum-history-list { min-width: 0; }
@@ -361,7 +367,7 @@
 .hum-settings-details .fact-list--columns { grid-template-columns: minmax(0, 1fr); }
 .hum-settings-details .fact-row dt { flex: none; }
 @media (min-width: 961px) {
-  .studio-main:has(.studio-manager-layout) { display: flex; flex-direction: column; overflow: clip; padding-bottom: var(--gutter); }
+  .studio-main:has(.studio-manager-layout) { display: flex; flex-direction: column; overflow: clip; }
   .studio-main:has(.studio-manager-layout) > :not(.telemetry-view-stage) { flex: none; }
   .studio-main:has(.studio-manager-layout) > .telemetry-view-stage { display: flex; min-height: 0; flex: 1; }
   .view-grid:has(> .studio-manager-layout) { min-height: 0; flex: 1; grid-template-rows: minmax(0, 1fr); }
@@ -371,7 +377,6 @@
 }
 @media (max-width: 1200px) {
   .studio-body { grid-template-columns: 196px minmax(0, 1fr); }
-  .studio-main { padding-inline: var(--space-lg); }
   .overview-summary { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   .hum-settings-manager-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -391,7 +396,7 @@
   .studio-nav-label { display: none; }
   .studio-nav-foot { margin: 0; padding: 0; }
   .studio-nav-item { min-width: 0; justify-content: flex-start; gap: var(--space-xs); }
-  .studio-main { overflow: visible; padding: var(--space-lg); }
+  .studio-main { overflow: visible; }
   .studio-manager-layout { grid-template-columns: minmax(0, 1fr); }
   .studio-manager-menu { max-height: none; overflow: visible; }
   .studio-manager-tabs { flex-direction: row; overflow-x: auto; }
@@ -406,7 +411,6 @@
   .studio-nav-item { justify-content: center; }
   .studio-nav-item span { white-space: nowrap; }
   .studio-nav-item svg { display: none; }
-  .studio-main { padding: var(--space-lg) var(--space-md) var(--space-xl); }
   .overview-summary, .overview-board, .overview-lower { grid-template-columns: minmax(0, 1fr); }
   .overview-summary { grid-template-areas: "totals" "inventory"; }
   .manager-inventory, .overview-totals { padding: var(--space-md); }

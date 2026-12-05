@@ -140,6 +140,28 @@ describe("manager scan lifecycle", () => {
     expect(result.current.scanningAll).toBe(false);
   });
 
+  it("reorders enabled managers and persists the custom order", () => {
+    const { result } = renderHook(usePackageManagers);
+
+    act(() => result.current.actions.reorderManagers("Homebrew", "Npm", false));
+
+    expect(result.current.enabledManagers).toEqual(["Homebrew", "Npm", "Pip"]);
+    const savedOrder = JSON.parse(localStorage.getItem("package-manager.managerOrder")!) as string[];
+    expect(savedOrder.slice(0, 2)).toEqual(["Homebrew", "Npm"]);
+    expect(savedOrder).toHaveLength(14);
+  });
+
+  it("sorts the full manager order by display name", () => {
+    const { result } = renderHook(usePackageManagers);
+
+    act(() => result.current.actions.sortManagersByName());
+
+    expect(result.current.enabledManagers).toEqual(["Homebrew", "Npm", "Pip"]);
+    const savedOrder = JSON.parse(localStorage.getItem("package-manager.managerOrder")!) as string[];
+    expect(savedOrder[0]).toBe("AndroidSdk");
+    expect(savedOrder[savedOrder.length - 1]).toBe("Yarn");
+  });
+
   it("installs a measured snapshot and retries the full read after a path problem", async () => {
     const failed = managerFixture("Npm", {
       paths: [{ label: "cache", kind: "Cache", path: "/cache", size: { status: "Error", bytes: null, human: null, files: 0, directories: 0, skipped: 0, message: "permission denied" } }],

@@ -1,5 +1,4 @@
 import { snapshotDraft, failedSnapshotDraft, type SnapshotDraft, type ArchivedSnapshot } from "./managerHistory";
-import { managerOrder } from "./constants";
 import { androidSdkRemovalCommand } from "./androidSdk";
 import { cleanupCopyFor, cleanupPreviewDetails, cleanupReady, cleanupReclaimable, type CleanupSpaceInfo } from "./cleanupCopy";
 import { createManagerScanQueue } from "./managerScanQueue";
@@ -12,7 +11,9 @@ import { errorToString, managerLabel, trimTail } from "./utils/format";
 
 export interface ManagerMaintenanceEffects {
   readEnabled(): ManagerId[];
+  readOrder(): ManagerId[];
   writeEnabled(managers: ManagerId[]): void;
+  writeOrder(order: ManagerId[]): void;
   scan(
     manager: ManagerId,
     onProgress: (progress: ManagerScanProgress) => void,
@@ -45,6 +46,7 @@ export interface ManagerMaintenanceView {
   historyWarning: string | null;
   historyRevision: number;
   enabledManagers: ManagerId[];
+  managerOrderPreference: ManagerId[];
   managerSnapshots: Partial<Record<ManagerId, ManagerSnapshot>>;
   scanStates: Partial<Record<ManagerId, ManagerScanState>>;
   scanDurationMsByManager: Partial<Record<ManagerId, number>>;
@@ -69,7 +71,7 @@ export function createManagerMaintenanceWorkflow(effects: ManagerMaintenanceEffe
   const historyWarnings: Partial<Record<ManagerId | "maintenance" | "verification", string>> = {};
   let view: ManagerMaintenanceView = {
     historyWarning: null, historyRevision: 0,
-    enabledManagers: [...effects.readEnabled()], managerSnapshots: {}, scanStates: {},
+    enabledManagers: [...effects.readEnabled()], managerOrderPreference: [...effects.readOrder()], managerSnapshots: {}, scanStates: {},
     scanDurationMsByManager: {}, pendingSizeScansByManager: {},
     pendingHomebrewCleanup: false, pendingPipOutdated: false,
     scanningManagers: new Set(), scanningAll: false,
@@ -224,11 +226,34 @@ export function createManagerMaintenanceWorkflow(effects: ManagerMaintenanceEffe
   function setManagerEnabled(manager: ManagerId, enabled: boolean) {
     if (!enabled && (view.lockedManager === manager || (view.enabledManagers.length === 1 && view.enabledManagers.includes(manager)))) return false;
     if (view.enabledManagers.includes(manager) === enabled) return true;
-    const enabledManagers = managerOrder.filter((id) => id === manager ? enabled : view.enabledManagers.includes(id));
+    const enabledSet = new Set(view.enabledManagers);
+    if (enabled) enabledSet.add(manager); else enabledSet.delete(manager);
+    const order = view.managerOrderPreference.includes(manager)
+      ? view.managerOrderPreference
+      : [...view.managerOrderPreference, manager];
+    const enabledManagers = order.filter((id) => enabledSet.has(id));
     effects.writeEnabled(enabledManagers);
     const operation = view.maintenance;
-    publish({ enabledManagers, ...(!enabled && operation?.phase === "confirming" && operation.request.managerId === manager
+    publish({ enabledManagers, managerOrderPreference: order, ...(!enabled && operation?.phase === "confirming" && operation.request.managerId === manager
       ? { maintenance: { ...operation, phase: "invalidated" as const, invalidation: "目标管理器已停用，请重新启用并确认。" } } : {}) });
+    return true;
+  }
+
+  function reorderManagers(source: ManagerId, target: ManagerId, placeAfter: boolean) {
+    if (source === target || !view.managerOrderPreference.includes(source) || !view.managerOrderPreference.includes(target)) return false;
+    const order = view.managerOrderPreference.filter((id) => id !== source);
+    order.splice(order.indexOf(target) + (placeAfter ? 1 : 0), 0, source);
+    return setManagerOrder(order);
+  }
+
+  function setManagerOrder(order: ManagerId[]) {
+    const current = view.managerOrderPreference;
+    const known = new Set(current);
+    const next = order.filter((id) => known.has(id));
+    if (next.length !== current.length || new Set(next).size !== current.length) return false;
+    effects.writeOrder(next);
+    const enabledSet = new Set(view.enabledManagers);
+    publish({ managerOrderPreference: next, enabledManagers: next.filter((id) => enabledSet.has(id)) });
     return true;
   }
 
@@ -392,7 +417,7 @@ export function createManagerMaintenanceWorkflow(effects: ManagerMaintenanceEffe
   return {
     read: () => view,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    refresh, refreshEnabled, setManagerEnabled,
+    refresh, refreshEnabled, setManagerEnabled, reorderManagers, setManagerOrder,
     requestCacheCleanup, requestPackageUninstall, maintenanceBlockReason, confirmMaintenance, cancelMaintenance, retryVerification,
   };
 }

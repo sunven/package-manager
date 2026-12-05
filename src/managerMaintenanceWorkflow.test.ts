@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createManagerMaintenanceWorkflow, type ManagerMaintenanceEffects } from "./managerMaintenanceWorkflow";
+import { managerOrder } from "./constants";
 import { getObservationLedgerSnapshot, resetObservationLedgerForTests } from "./observationLedger";
 import { managerFixture } from "./test/fixtures";
 import type {
@@ -76,7 +77,9 @@ function problemResult(id: "Homebrew" | "Pip", problem: string): ManagerScanSnap
 function setup(enabled: ManagerId[] = ["Npm", "Pnpm", "Yarn", "Homebrew", "Pip", "Docker"]) {
   const effects = {
     readEnabled: vi.fn(() => enabled),
+    readOrder: vi.fn(() => [...managerOrder]),
     writeEnabled: vi.fn(),
+    writeOrder: vi.fn(),
     scan: vi.fn<ManagerMaintenanceEffects["scan"]>(async (id) => scanResult(id)),
     clean: vi.fn<ManagerMaintenanceEffects["clean"]>(async () => success),
     uninstall: vi.fn<ManagerMaintenanceEffects["uninstall"]>(async () => uninstallSuccess),
@@ -267,6 +270,24 @@ describe("manager maintenance workflow", () => {
     expect(effects.clean).not.toHaveBeenCalled();
     await workflow.confirmMaintenance(workflow.read().maintenance!.id);
     expect(effects.clean).toHaveBeenCalledTimes(1);
+  });
+
+  it("reorders managers and keeps the custom order across enable toggles", () => {
+    const { effects, workflow } = setup(["Npm", "Pnpm", "Yarn"]);
+
+    expect(workflow.reorderManagers("Yarn", "Npm", false)).toBe(true);
+    expect(effects.writeOrder).toHaveBeenCalledTimes(1);
+    expect(workflow.read().managerOrderPreference.slice(0, 3)).toEqual(["Yarn", "Npm", "Pnpm"]);
+    expect(workflow.read().enabledManagers).toEqual(["Yarn", "Npm", "Pnpm"]);
+
+    expect(workflow.setManagerEnabled("Npm", false)).toBe(true);
+    expect(workflow.read().enabledManagers).toEqual(["Yarn", "Pnpm"]);
+    expect(workflow.setManagerEnabled("Npm", true)).toBe(true);
+    expect(workflow.read().enabledManagers).toEqual(["Yarn", "Npm", "Pnpm"]);
+    expect(workflow.reorderManagers("Yarn", "Yarn", true)).toBe(false);
+    expect(workflow.setManagerOrder(["Npm"])).toBe(false);
+    expect(workflow.setManagerOrder([...managerOrder].reverse())).toBe(true);
+    expect(workflow.read().enabledManagers).toEqual(["Yarn", "Pnpm", "Npm"]);
   });
 
   it("publishes execution before verification finishes, keeps the lock, and invokes duplicate confirmation only once", async () => {

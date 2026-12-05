@@ -4,6 +4,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { createManagerMaintenanceWorkflow } from "../managerMaintenanceWorkflow";
 import { createManagerMaintenanceTauriEffects } from "../managerMaintenanceTauriEffects";
+import { managerLabels } from "../constants";
 import type { HomebrewFilter, ManagerId, MavenFilter, PackageRow, PipFilter, UiMessage } from "../types";
 import type { MaintenanceRequest } from "../state";
 import { actionFailureTitle, errorToString, formatHomePathsInText, managerLabel } from "../utils/format";
@@ -13,6 +14,8 @@ export interface PackageManagerActions {
   refreshEnabled: () => Promise<void>;
   selectManager: (managerId: ManagerId) => void;
   setManagerEnabled: (managerId: ManagerId, enabled: boolean) => void;
+  reorderManagers: (source: ManagerId, target: ManagerId, placeAfter: boolean) => void;
+  sortManagersByName: () => void;
   selectPackage: (index: number | null) => void;
   togglePackageActions: (index: number) => void;
   closePackageActions: () => void;
@@ -37,7 +40,7 @@ export function usePackageManagers() {
   const [workflow] = useState(() => createManagerMaintenanceWorkflow(createManagerMaintenanceTauriEffects()));
   const view = useSyncExternalStore(workflow.subscribe, workflow.read);
   const {
-    enabledManagers, managerSnapshots, scanStates, scanningAll, scanningManagers,
+    enabledManagers, managerOrderPreference, managerSnapshots, scanStates, scanningAll, scanningManagers,
     scanDurationMsByManager, pendingSizeScansByManager, pendingHomebrewCleanup,
     pendingPipOutdated, maintenance, maintenanceBusy, lockedManager,
   } = view;
@@ -199,6 +202,20 @@ export function usePackageManagers() {
     [refresh, workflow],
   );
 
+  const reorderManagers = useCallback(
+    (source: ManagerId, target: ManagerId, placeAfter: boolean) => {
+      workflow.reorderManagers(source, target, placeAfter);
+    },
+    [workflow],
+  );
+
+  const sortManagersByName = useCallback(() => {
+    const order = [...workflow.read().managerOrderPreference].sort((left, right) =>
+      managerLabels[left].localeCompare(managerLabels[right], undefined, { sensitivity: "base" }),
+    );
+    workflow.setManagerOrder(order);
+  }, [workflow]);
+
   const selectPackage = useCallback((index: number | null) => {
     setSelectedPackageIndex(index);
     setOpenPackageActionMenuIndex(null);
@@ -330,6 +347,8 @@ export function usePackageManagers() {
     refreshEnabled: workflow.refreshEnabled,
     selectManager,
     setManagerEnabled,
+    reorderManagers,
+    sortManagersByName,
     selectPackage,
     togglePackageActions,
     closePackageActions,
@@ -353,7 +372,7 @@ export function usePackageManagers() {
     copyCommand, copyPackage, copyPackageAction, copyPathValue, openPackage,
     openPathValue, refresh, requestCacheCleanupAction, requestPackageUninstall,
     retryVerification, selectManager, selectPackage, setHomebrewFilter,
-    setManagerEnabled, setMavenFilter, setPipFilter, togglePackageActions, workflow,
+    setManagerEnabled, reorderManagers, sortManagersByName, setMavenFilter, setPipFilter, togglePackageActions, workflow,
   ]);
 
   return {
@@ -362,6 +381,7 @@ export function usePackageManagers() {
     actions,
     currentManager,
     enabledManagers,
+    managerOrderPreference,
     homeDirectory,
     managerSnapshots,
     openPackageActionMenuIndex,

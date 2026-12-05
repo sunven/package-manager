@@ -1,12 +1,14 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { readEnabledManagers, writeEnabledManagers } from "./managerSettings";
+import { readEnabledManagers, readManagerOrder, writeEnabledManagers, writeManagerOrder } from "./managerSettings";
 import type { ManagerMaintenanceEffects } from "./managerMaintenanceWorkflow";
 import type { ManagerScanProgress, ManagerScanSnapshot } from "./types";
 
 export function createManagerMaintenanceTauriEffects(): ManagerMaintenanceEffects {
   return {
     readEnabled: readEnabledManagers,
+    readOrder: readManagerOrder,
     writeEnabled: writeEnabledManagers,
+    writeOrder: writeManagerOrder,
     scan: (manager, onProgress) => {
       const progress = new Channel<ManagerScanProgress>(onProgress);
       return invoke<ManagerScanSnapshot>("scan_manager", { manager, onProgress: progress });
