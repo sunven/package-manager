@@ -30,7 +30,7 @@ export function ManagerObservationHeader({
     : null;
 
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="manager-observation-strip">
       <ObservationState
         extra={extra}
         item={item}
@@ -39,7 +39,7 @@ export function ManagerObservationHeader({
         showNote={item.status !== "failed" && item.status !== "partial"}
         variant="strip"
       />
-      <Button disabled={scanning || busy} onClick={onRefresh} type="button" variant="outline">
+      <Button className="manager-refresh" disabled={scanning || busy} onClick={onRefresh} size="sm" type="button" variant="outline">
         刷新当前管理器
       </Button>
     </div>

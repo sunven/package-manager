@@ -83,7 +83,7 @@ export function MavenUnusedPanel({ workflow, homeDirectory, presets, disabled, o
       </div> : null}
       {scan ? <>
         <p className="break-all text-xs text-muted-foreground">本地仓库：{formatHomePath(scan.repository, homeDirectory)}</p>
-        <p className="text-xs text-muted-foreground">检查于 {new Date(scan.scannedAt).toLocaleString()}</p>
+        <p className="text-xs text-muted-foreground">检查于 {new Date(scan.scannedAt).toLocaleString("zh-CN", { hour12: false })}</p>
         <p className="text-sm tabular-nums">发现 {scan.projects} 个项目 · {scan.versions} 个构件版本 · 引用保护 {scan.protectedVersions} 个 · 来源保护 {scan.excludedVersions} 个</p>
         {scan.referenceMode === "available" ? <Alert><AlertTitle>检查范围：本地已有 POM</AlertTitle><AlertDescription>
           <p>有 {scan.missingModels.length} 个引用模型未在本地找到。候选只表示已读取的 POM 中未发现引用，缺失模型的传递依赖仍可能需要它们。</p>

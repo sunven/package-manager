@@ -286,7 +286,7 @@ export function requireCoverageItem(
 }
 
 export function formatObservationTime(at: number, now = Date.now()) {
-  return `${new Date(at).toLocaleString()}（${relativeObservationTime(at, now)}）`;
+  return `${new Date(at).toLocaleString("zh-CN", { hour12: false })}（${relativeObservationTime(at, now)}）`;
 }
 
 export function relativeObservationTime(at: number, now = Date.now()) {

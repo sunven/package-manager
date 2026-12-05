@@ -241,6 +241,10 @@ export function formatBytes(bytes: number) {
   return unit === 0 ? `${value} ${units[unit]}` : `${value.toFixed(1)} ${units[unit]}`;
 }
 
+export function formatCount(value: number) {
+  return value.toLocaleString("zh-CN");
+}
+
 export function trimTail(value: string, lineCount = 5) {
   const lines = value.trim().split(/\r?\n/);
   return lines.slice(-lineCount).join("\n");

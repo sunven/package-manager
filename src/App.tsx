@@ -464,12 +464,10 @@ export function App() {
                   homeDirectory={state.homeDirectory}
                   manager={currentManager}
                   menuOpenIndex={state.openPackageActionMenuIndex}
-                  onCopyPath={actions.copyPath}
                   onCopyPackage={actions.copyPackage}
                   onCopyPackageAction={actions.copyPackageAction}
                   onHomebrewFilter={actions.setHomebrewFilter}
                   onMavenFilter={actions.setMavenFilter}
-                  onOpenPath={actions.openPath}
                   onOpenPackage={actions.openPackage}
                   onPipFilter={actions.setPipFilter}
                   onRequestCacheCleanup={actions.requestCacheCleanup}
@@ -500,7 +498,6 @@ export function App() {
                   onRefresh={() => void actions.refresh()}
                   onCopy={(value) => void actions.copyCommand(value)}
                 />
-                <h2 className="rail-title">路径与缓存</h2>
                 <PathPanel
                   homeDirectory={state.homeDirectory}
                   manager={currentManager}

@@ -31,13 +31,13 @@ export function ManagerDiagnostics({ manager, state, busy, homeDirectory, onRefr
   if (manager?.pip?.outdatedFailure) failures.push(manager.pip.outdatedFailure);
   const text = (value: string) => formatHomePathsInText(value, homeDirectory);
   const failedPaths = manager?.paths.filter((path) => ["Error", "Missing", "PermissionDenied"].includes(path.size.status) || path.size.skipped > 0) ?? [];
-  return <Card>
-    <CardHeader><CardTitle>扫描诊断</CardTitle></CardHeader>
+  return <Card size="sm" className="path-card">
+    <CardHeader className="path-card-head"><CardTitle className="text-sm">扫描诊断</CardTitle></CardHeader>
     <CardContent className="flex flex-col gap-3">
-      {state?.error ? <Alert><AlertTitle>最近扫描有异常</AlertTitle><AlertDescription>{text(state.error)}{state.scannedAt ? ` · 当前数据显示自 ${new Date(state.scannedAt).toLocaleString()}` : ""}</AlertDescription></Alert> : null}
-      <details>
-        <summary className="cursor-pointer text-sm">查看环境、命令与失败步骤（{failures.length}）</summary>
-        <div className="mt-3 flex flex-col gap-3 text-sm">
+      {state?.error ? <Alert><AlertTitle>最近扫描有异常</AlertTitle><AlertDescription>{text(state.error)}{state.scannedAt ? ` · 当前数据显示自 ${new Date(state.scannedAt).toLocaleString("zh-CN", { hour12: false })}` : ""}</AlertDescription></Alert> : null}
+      <details className="diagnostics-details">
+        <summary className="cursor-pointer text-xs text-muted-foreground">查看环境、命令与失败步骤（{failures.length}）</summary>
+        <div className="mt-2 flex flex-col gap-3 text-xs">
           {manager?.pip ? <p className="break-all">Python 解释器：{text(manager.pip.pythonExecutable)}</p> : null}
           {manager?.paths.map((path) => <p className="break-all" key={`${path.kind}:${path.path}`}>{path.label}：{text(path.path)}</p>)}
           {state?.diagnostics ? <>
@@ -58,12 +58,11 @@ export function ManagerDiagnostics({ manager, state, busy, homeDirectory, onRefr
         </div>
       </details>
       {failedPaths.map((path) => <p className="break-all text-xs text-muted-foreground" key={path.path}>{path.label}：{text(path.size.message ?? "路径缺失或读取不完整")}</p>)}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={onRefresh} type="button" size="sm" variant="outline">重新扫描管理器</Button>
+      {failedPaths.length || manager?.homebrew?.cleanup.status === "Failed" || manager?.pip?.outdatedStatus === "Failed" ? <div className="flex flex-wrap gap-2">
         {failedPaths.length ? <Button disabled={busy} onClick={onRefresh} type="button" size="sm" variant="outline">重试目录测量</Button> : null}
         {manager?.homebrew?.cleanup.status === "Failed" ? <Button disabled={busy} onClick={onRefresh} type="button" size="sm" variant="outline">重试 Homebrew 预演</Button> : null}
         {manager?.pip?.outdatedStatus === "Failed" ? <Button disabled={busy} onClick={onRefresh} type="button" size="sm" variant="outline">重试 pip 更新检查</Button> : null}
-      </div>
+      </div> : null}
     </CardContent>
   </Card>;
 }

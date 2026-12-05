@@ -11,7 +11,7 @@ if (!app) {
 
 ReactDOM.createRoot(app).render(
   <React.StrictMode>
-    <IconContext.Provider value={{ color: "currentColor", size: "1em", weight: "bold" }}>
+    <IconContext.Provider value={{ color: "currentColor", size: "1em", weight: "regular" }}>
       <App />
     </IconContext.Provider>
   </React.StrictMode>,

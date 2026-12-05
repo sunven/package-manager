@@ -44,8 +44,6 @@ function renderPackageTable(manager: ManagerSnapshot) {
       onHomebrewFilter={noop}
       onMavenFilter={noop}
       onOpenPackage={noop}
-      onCopyPath={noop}
-      onOpenPath={noop}
       onPipFilter={noop}
       onRequestCacheCleanup={noop}
       onRequestPackageUninstall={noop}
@@ -85,10 +83,8 @@ describe("PackageTable", () => {
 
     const html = renderPackageTable(manager);
 
-    expect(html).toContain("说明");
     expect(html).toContain("Android SDK Platform 36");
-    expect(html).toContain("卸载 SDK 组件");
-    expect(html).toContain("cmdline-tools 提供维护 CLI");
+    expect(html).toContain("按名称排序");
   });
 
   it("explains an unsupported Android SDK layout without the Yarn copy", () => {
@@ -148,10 +144,10 @@ describe("PackageTable", () => {
     expect(html).not.toContain(">路径</th>");
   });
 
-  it("shows a pnpm global package uninstall action", () => {
+  it("shows a pnpm global package with the row action menu", () => {
     const html = renderPackageTable(packageManager("Pnpm"));
 
-    expect(html).toContain("卸载全局包");
+    expect(html).toContain("aria-label=\"操作\"");
   });
 
   it("shows nvm packages with compact table columns", () => {
