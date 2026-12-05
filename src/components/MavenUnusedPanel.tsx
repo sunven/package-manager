@@ -33,7 +33,7 @@ export function MavenUnusedPanel({ workflow, homeDirectory, presets, disabled, o
   const locked = busy || disabled;
 
   return <section className="min-w-0 border-t" data-ui="maven-unused" aria-labelledby="maven-unused-title">
-    <div className="grid gap-3 p-3">
+    <div className="grid gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="maven-unused-title" className="text-sm font-medium">Maven 未引用构件</h2>
         <div className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export function MavenUnusedPanel({ workflow, homeDirectory, presets, disabled, o
                 <TableCell className="whitespace-normal"><span className="break-all text-sm">{candidate.coordinate}</span><p className="text-xs text-muted-foreground">{candidate.version}</p></TableCell>
                 <TableCell className="text-right tabular-nums">{bytesLabel(candidate.bytes)}</TableCell>
               </TableRow>)}</TableBody></Table>
-            {!candidates.length ? <p className="p-3 text-sm text-muted-foreground">没有匹配的构件，请调整搜索词。</p> : null}
+            {!candidates.length ? <p className="p-4 text-sm text-muted-foreground">没有匹配的构件，请调整搜索词。</p> : null}
           </div> : <p className="text-sm text-muted-foreground">扫描范围内没有可清理的未引用构件。</p>}
         </>}
       </> : null}

@@ -31,7 +31,7 @@ import {
 } from "../maintenanceHistory";
 import type { ManagerId } from "../types";
 import { formatBytes, formatHomePath } from "../utils/format";
-import { Notice, PageHeader } from "./ui";
+import { EmptyState, Notice, PageHeader, Panel } from "./ui";
 import { SnapshotHistory } from "./SnapshotHistory";
 
 const selectClass = "select-control";
@@ -133,7 +133,7 @@ export function HistoryPage({
         <span className="text-xs text-muted-foreground">{filtered.length} 条记录</span>
       </div>
 
-      {!filtered.length ? <p className="hum-history-empty rounded-lg p-6 text-sm text-muted-foreground">{maintenance.records.length ? "当前筛选没有匹配记录。" : "还没有维护记录。确认执行维护操作后，这里会保留范围、结果和后续读取。"}</p> : (
+      {!filtered.length ? <Panel><EmptyState message={maintenance.records.length ? "当前筛选没有匹配记录。" : "还没有维护记录。确认执行维护操作后，这里会保留范围、结果和后续读取。"} /></Panel> : (
         <div className="hum-history-workspace grid gap-6 min-[1100px]:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)] min-[1100px]:items-start">
           <div className="hum-history-list grid min-w-0 gap-6">
             {groups.map((group) => <section className="grid min-w-0 gap-3" key={group.key} aria-label={group.label}>

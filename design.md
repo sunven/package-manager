@@ -26,7 +26,7 @@ Clean Up is a desktop workspace for observing and maintaining local development 
 - Type: locally bundled Chillax 500 and 600 with Chinese system sans fallbacks; JetBrains Mono for code only.
 - Type scale: 16px body, 14px labels, 19.2px section titles, 27.648px page titles; fixed app scale.
 - Radius: 24px paper panels, 16px stock controls, 14px inputs, fully rounded badges.
-- Spacing: shared 4px scale; 24px page rhythm; one centred workspace capped at 1600px.
+- Spacing: shared 4px scale; 24px page frame and section rhythm; 16px panel inset with 64px panel heads; 16px between stacked cards; one centred workspace capped at 1600px.
 - Texture: subtle deterministic SVG paper grain on the shell and selected stock surfaces, with no animated decoration.
 
 ## Controls

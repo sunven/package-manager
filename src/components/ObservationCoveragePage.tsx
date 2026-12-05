@@ -83,7 +83,7 @@ export function ObservationCoveragePage({
 
       {empty ? <p className="text-sm text-muted-foreground">尚未读取任何来源；进入来源页或使用刷新开始观察。</p> : null}
 
-      <div className="grid gap-4">
+      <div className="grid gap-6">
         {coverage.groups.map((group) => (
           <CoverageGroup
             key={group.id}
@@ -145,7 +145,7 @@ function CoverageGroup({
         </CardDescription>
       </CardHeader>
       {expanded ? (
-        <CardContent className="pt-0">
+        <CardContent className="px-4 pt-0">
           {enabled.map((item) => (
             <CoverageRow key={item.id} item={item} busy={busy} onView={onView} onRefresh={onRefresh} onAdjustScope={onAdjustScope} />
           ))}

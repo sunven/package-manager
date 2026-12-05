@@ -82,7 +82,7 @@ export function StatCard({ label, value }: { label: string; value: string }) {
 
 export function EmptyState({ message }: { message: string }) {
   return (
-    <Empty className="industrial-empty-state h-auto flex-none gap-0 px-3 py-2">
+    <Empty className="industrial-empty-state h-auto flex-none gap-0 px-4 py-3">
       <EmptyDescription>{message}</EmptyDescription>
     </Empty>
   );

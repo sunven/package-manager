@@ -33,7 +33,7 @@ export function ManagerDiagnostics({ manager, state, busy, homeDirectory, onRefr
   const failedPaths = manager?.paths.filter((path) => ["Error", "Missing", "PermissionDenied"].includes(path.size.status) || path.size.skipped > 0) ?? [];
   return <Card size="sm" className="path-card">
     <CardHeader className="path-card-head"><CardTitle className="text-sm">扫描诊断</CardTitle></CardHeader>
-    <CardContent className="flex flex-col gap-3">
+    <CardContent className="flex flex-col gap-3 py-4">
       {state?.error ? <Alert><AlertTitle>最近扫描有异常</AlertTitle><AlertDescription>{text(state.error)}{state.scannedAt ? ` · 当前数据显示自 ${new Date(state.scannedAt).toLocaleString("zh-CN", { hour12: false })}` : ""}</AlertDescription></Alert> : null}
       <details className="diagnostics-details">
         <summary className="cursor-pointer text-xs text-muted-foreground">查看环境、命令与失败步骤（{failures.length}）</summary>

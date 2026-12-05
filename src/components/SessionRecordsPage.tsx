@@ -600,8 +600,8 @@ function OpenCodeSection({
           >永久删除 {days} 天前的记录</Button>
         ))}
       </div>
-      <p className="px-3 py-2 text-xs text-muted-foreground" id="opencode-age-deletion-help">按天数永久删除以最后活动时间为准，作用于整个 OpenCode 来源，不受搜索和归档筛选限制。有近期或运行中后代的父会话保留；删除不会移入废纸篓，无法恢复。</p>
-      <p className="px-3 pb-2 text-xs text-muted-foreground" id="opencode-age-deletion-eligibility" role="status">{eligibleAge7 === null || eligibleAge30 === null
+      <p className="px-4 py-3 text-xs text-muted-foreground" id="opencode-age-deletion-help">按天数永久删除以最后活动时间为准，作用于整个 OpenCode 来源，不受搜索和归档筛选限制。有近期或运行中后代的父会话保留；删除不会移入废纸篓，无法恢复。</p>
+      <p className="px-4 pb-3 text-xs text-muted-foreground" id="opencode-age-deletion-eligibility" role="status">{eligibleAge7 === null || eligibleAge30 === null
         ? scan?.activityMessage ?? scan?.message ?? "读取会话及运行状态后显示当前符合年龄条件的数量。"
         : eligibleAge7 === 0 && eligibleAge30 === 0
           ? "当前没有符合 7 天或 30 天门槛的会话；近期或运行中的会话及其父会话会保留。"
@@ -610,13 +610,13 @@ function OpenCodeSection({
             : eligibleAge30 === 0
               ? `当前没有符合 30 天门槛的会话；7 天门槛符合 ${eligibleAge7} 条。`
               : `当前符合年龄门槛：7 天 ${eligibleAge7} 条、30 天 ${eligibleAge30} 条。`}</p>
-      {preparing ? <p className="px-3 pb-2 text-xs text-muted-foreground" role="status">正在准备删除计划…</p> : null}
-      {prepareError ? <Alert className="m-3" variant="destructive"><AlertTitle>无法准备 OpenCode 删除计划</AlertTitle><AlertDescription>{prepareError}</AlertDescription></Alert> : null}
-      {scan?.activityMessage ? <Alert className="m-3"><AlertTitle>OpenCode 运行状态暂不可读取</AlertTitle><AlertDescription>{scan.activityMessage} 请刷新重试。</AlertDescription></Alert> : null}
-      {error ? <Alert className="m-3" variant="destructive"><AlertTitle>OpenCode 会话读取失败</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
-      {scan?.message ? <Alert className="m-3" variant={scan.status === "failed" ? "destructive" : "default"}><AlertTitle>{scan.status === "unavailable" ? "OpenCode 暂不可读取" : "OpenCode 会话读取失败"}</AlertTitle><AlertDescription>{scan.message}</AlertDescription></Alert> : null}
-      {openError ? <Alert className="m-3" variant="destructive"><AlertTitle>无法打开 OpenCode 会话</AlertTitle><AlertDescription>{openError}</AlertDescription></Alert> : null}
-      {scan?.status === "ready" && records.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{scan.records.length ? "没有匹配的会话，请调整搜索词或归档筛选" : "没有 OpenCode 会话记录"}</p> : null}
+      {preparing ? <p className="px-4 pb-3 text-xs text-muted-foreground" role="status">正在准备删除计划…</p> : null}
+      {prepareError ? <Alert className="mx-4 my-3" variant="destructive"><AlertTitle>无法准备 OpenCode 删除计划</AlertTitle><AlertDescription>{prepareError}</AlertDescription></Alert> : null}
+      {scan?.activityMessage ? <Alert className="mx-4 my-3"><AlertTitle>OpenCode 运行状态暂不可读取</AlertTitle><AlertDescription>{scan.activityMessage} 请刷新重试。</AlertDescription></Alert> : null}
+      {error ? <Alert className="mx-4 my-3" variant="destructive"><AlertTitle>OpenCode 会话读取失败</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
+      {scan?.message ? <Alert className="mx-4 my-3" variant={scan.status === "failed" ? "destructive" : "default"}><AlertTitle>{scan.status === "unavailable" ? "OpenCode 暂不可读取" : "OpenCode 会话读取失败"}</AlertTitle><AlertDescription>{scan.message}</AlertDescription></Alert> : null}
+      {openError ? <Alert className="mx-4 my-3" variant="destructive"><AlertTitle>无法打开 OpenCode 会话</AlertTitle><AlertDescription>{openError}</AlertDescription></Alert> : null}
+      {scan?.status === "ready" && records.length === 0 ? <EmptyState message={scan.records.length ? "没有匹配的会话，请调整搜索词或归档筛选" : "没有 OpenCode 会话记录"} /> : null}
       {records.length ? (
         <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
           <Button disabled={deletingId !== null || scanning || preparing || scan?.status !== "ready" || selectedRecords.length === records.length} onClick={() => onSelectAll(records)} size="sm" type="button" variant="outline">
@@ -983,18 +983,18 @@ function SourceSection({
           })}
       </div>
       {grok ? (
-        <div className="space-y-1 border-b px-3 py-2 text-xs text-muted-foreground">
+        <div className="space-y-1 border-b px-4 py-3 text-xs text-muted-foreground">
           <p id={`${sourceKey}-removal-blocked`} role="status">{blockedReason ?? (source ? "移除前会逐条复核 Grok Build 已退出及记录未被其他进程打开。" : "读取后检查 Grok Build 的运行状态。")}</p>
           <p>移除只把本机会话目录移入废纸篓；外部搜索索引、远端副本及未选中的独立关联记录保留。</p>
         </div>
       ) : null}
       {qoder ? (
-        <div className="space-y-1 border-b px-3 py-2 text-xs text-muted-foreground">
+        <div className="space-y-1 border-b px-4 py-3 text-xs text-muted-foreground">
           <p>移除会把一条记录的转写与配套目录一起移入废纸篓；使用中的记录会跳过，CLI 运行中未被进程打开的记录仍可移除。</p>
         </div>
       ) : null}
       {openError ? <Alert variant="destructive"><AlertTitle>无法继续 {label} 会话</AlertTitle><AlertDescription>{openError}</AlertDescription></Alert> : null}
-      <CardContent className="flex flex-col gap-2 p-3">
+      <CardContent className="flex flex-col gap-2 p-4">
         <p className="text-xs text-muted-foreground" id={`${sourceKey}-age-removal-help`}>按天数移除以最后活动时间为准，作用于整个 {label} 来源，不受搜索和状态筛选限制。使用中或占用状态无法判断的记录会跳过。</p>
         <p className="text-xs text-muted-foreground" id={ageEligibilityId} role="status">{!source ? "读取会话记录后显示当前符合年龄条件的数量。" : unknownUsageCount > 0 && eligibleAge7 === 0 && eligibleAge30 === 0 ? "暂未确认符合年龄门槛的可移除记录" : eligibleAge7 === 0 && eligibleAge30 === 0 ? `当前没有符合 7 天或 30 天门槛的记录；近 7 天 ${recentAge7Count} 条、近 30 天 ${recentAge30Count} 条未达门槛` : eligibleAge7 === 0 ? `当前没有符合 7 天门槛的记录；近 7 天 ${recentAge7Count} 条未达门槛` : eligibleAge30 === 0 ? `当前没有符合 30 天门槛的记录；近 30 天 ${recentAge30Count} 条未达门槛` : `当前符合年龄门槛：7 天 ${eligibleAge7} 条、30 天 ${eligibleAge30} 条`}{inUseCount ? `；${inUseCount} 条使用中的记录会跳过` : ""}{unknownUsageCount ? `；${unknownUsageCount} 条记录的占用状态无法判断，暂不移除` : ""}{unknownActivityCount ? `；${unknownActivityCount} 条缺少最后活动时间，无法按年龄判断` : ""}。</p>
       </CardContent>

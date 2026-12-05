@@ -95,7 +95,7 @@ export function OverviewDashboard({ health, coverage, homeDirectory, scanningAll
             <h2>其他本机数据</h2>
             <span>统计范围各自独立</span>
           </div>
-          <CardContent className="px-4 py-2">
+          <CardContent className="px-6 py-3">
             <ul className="link-list">
               <li><button className="link-row" onClick={() => onOpenView("cleanup")} type="button">项目清理<span>构建产物</span></button></li>
               <li><button className="link-row" onClick={() => onOpenView("vscode")} type="button">VS Code 占用<span>工作区存储</span></button></li>

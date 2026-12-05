@@ -315,7 +315,7 @@ export function App() {
       scanning={scanningManagers.size > 0 || diskScan.view.summary?.phase === "running"}
       theme={theme}
     >
-      {state.historyWarning ? <Alert className="app-notice mb-3"><AlertTitle>历史保存提示</AlertTitle><AlertDescription className="break-words">{state.historyWarning}</AlertDescription></Alert> : null}
+      {state.historyWarning ? <Alert className="app-notice"><AlertTitle>历史保存提示</AlertTitle><AlertDescription className="break-words">{state.historyWarning}</AlertDescription></Alert> : null}
       <MessageBanner homeDirectory={state.homeDirectory} message={state.uiMessage} />
       <MaintenanceConfirmationBanner
         operation={state.maintenance}
@@ -490,7 +490,7 @@ export function App() {
                 /> : null}
               </Panel>
 
-              <aside className="studio-manager-details grid gap-2">
+              <aside className="studio-manager-details">
                 <ManagerDiagnostics
                   manager={currentManager} state={state.scanStates[selectedManager]}
                   homeDirectory={state.homeDirectory}

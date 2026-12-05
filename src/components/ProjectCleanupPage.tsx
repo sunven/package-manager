@@ -309,7 +309,7 @@ export function ProjectCleanupPage({
           {view.settings.activePresetId ? <Button disabled={settingsBusy || scanBusy || Boolean(view.batch)} variant="outline" size="sm" type="button" onClick={() => void workflow.removePreset(view.settings.activePresetId!).then((outcome) => report(outcome, "无法移除目录预设"))}>移除当前预设（不删除目录）</Button> : null}
           <span className="text-xs text-muted-foreground">预设只保存扫描根目录和深度，切换后需要重新扫描。</span>
         </div>
-        <ObservationState className="px-3 pb-2" item={coverageItem} showNote={false} variant="strip" />
+        <ObservationState className="px-4 pb-3" item={coverageItem} showNote={false} variant="strip" />
         {activePreset ? (
           <ProjectScanSummary
             depth={view.settings.maxDepth}
@@ -320,7 +320,7 @@ export function ProjectCleanupPage({
           />
         ) : null}
         <p className="px-4 pb-4 text-xs text-muted-foreground" id="project-cleanup-depth-range">扫描深度为 0 到 32 的整数；0 只检查根目录，每增加 1 多检查一层子目录。</p>
-        {!depthValid ? <p className="px-3 pb-3 text-sm text-destructive" role="alert">请输入 0 到 32 之间的整数，再保存深度。</p> : null}
+        {!depthValid ? <p className="px-4 pb-3 text-sm text-destructive" role="alert">请输入 0 到 32 之间的整数，再保存深度。</p> : null}
         {view.settings.rootMessage ? <Alert><AlertTitle>扫描目录不可用</AlertTitle><AlertDescription>{view.settings.rootMessage}。目录恢复后可重新选择此预设验证。</AlertDescription></Alert> : null}
       </Panel>
 
@@ -411,7 +411,7 @@ export function ProjectCleanupPage({
         </div>
 
         {view.scan.phase === "discovering" && !view.scan.session ? (
-          <div className="grid gap-2 p-3">
+          <div className="grid gap-2 p-4">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
@@ -592,7 +592,7 @@ function ProjectScanSummary({
     text = parts.join("，");
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-3 py-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-3 text-xs text-muted-foreground">
       <span className="flex min-w-0 items-center gap-1.5">
         <ClockCounterClockwise aria-hidden="true" className="shrink-0" />
         <span className="min-w-0 break-words">{text}</span>
@@ -964,7 +964,7 @@ function ProjectCleanupDialog({
             const error = outcome?.kind === "effect-failed" ? outcome.failure.message : null;
             const stopped = candidate.state.kind === "stopped";
             return (
-              <div className="grid gap-1 border-b px-3 py-2 last:border-b-0" key={candidate.candidateId}>
+              <div className="grid gap-1 border-b px-4 py-3 last:border-b-0" key={candidate.candidateId}>
                 <div className="flex min-w-0 items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-sm font-medium">{rowProjectName(candidate)}</span>

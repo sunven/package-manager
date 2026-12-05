@@ -300,7 +300,7 @@ export function VscodeStoragePage({
           </div>
         ) : null}
         {scanning && !scan ? (
-          <div className="flex flex-col gap-2 p-3" aria-label="正在加载工作区">
+          <div className="flex flex-col gap-2 p-4" aria-label="正在加载工作区">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />

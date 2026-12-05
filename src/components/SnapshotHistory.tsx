@@ -37,7 +37,7 @@ export function SnapshotHistory({ state, homeDirectory, selectionRequest }: { st
       <SnapshotSelect label="之后" value={afterId} snapshots={snapshots} onChange={(after) => setSelection({ manager: state.historyManager, before: beforeId ?? null, after })} />
     </div>
     {explicit && (!before || !after) && data ? <Notice title="关联快照不可用" message="至少一端快照未保存或已超出保留范围；维护记录中的执行结果仍保留。" /> : null}
-    {before && after ? <SnapshotComparison key={`${before.id}:${after.id}`} before={before} after={after} homeDirectory={homeDirectory} /> : !state.historyBusy && data ? <p className="rounded-lg border p-5 text-sm text-muted-foreground">{snapshots.length ? "再完成一轮扫描后，即可比较两次观察。" : "此管理器尚无历史。完整扫描流程结束后会自动留存快照。"}</p> : null}
+    {before && after ? <SnapshotComparison key={`${before.id}:${after.id}`} before={before} after={after} homeDirectory={homeDirectory} /> : !state.historyBusy && data ? <p className="rounded-lg border p-4 text-sm text-muted-foreground">{snapshots.length ? "再完成一轮扫描后，即可比较两次观察。" : "此管理器尚无历史。完整扫描流程结束后会自动留存快照。"}</p> : null}
     {after ? <SnapshotDetails snapshot={after} homeDirectory={homeDirectory} /> : null}
     {before && before.id !== after?.id ? <SnapshotDetails snapshot={before} homeDirectory={homeDirectory} /> : null}
   </div>;

@@ -36,7 +36,9 @@ export function PathPanel({
 }) {
   if (!manager) {
     return (
-      <EmptyState message={scanning ? "正在扫描路径..." : "尚未扫描，扫描后显示缓存与存储路径"} />
+      <Card size="sm" className="path-card">
+        <EmptyState message={scanning ? "正在扫描路径..." : "尚未扫描，扫描后显示缓存与存储路径"} />
+      </Card>
     );
   }
 
@@ -54,7 +56,7 @@ export function PathPanel({
 
   return (
     <TooltipProvider>
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
       {manager.id === "Homebrew" ? (
         <HomebrewCleanupCard
           cleanupReady={cleanupReady(manager) && !scanning}
