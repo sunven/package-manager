@@ -2,6 +2,36 @@
 
 本文件由 git-cliff 生成，记录每个发布版本的变更。
 
+## [0.1.8] - 2026-12-06
+
+### Bug Fixes
+
+- Address cleanup safety and reliability audit findings
+- Preserve OpenCode deletion failure receipts
+- Recompute session directory measurements per scan
+
+### Features
+
+- **disk-scan**: Add ECharts treemap view and grouped browsing
+- **disk-scan**: Move selected files and directories to Trash
+- Add Corepack cache cleanup as a cleanup-only manager
+- Prune anonymous unused volumes in Docker cleanup
+- Add sortable manager settings
+- Redesign settings page and remove global search
+
+### Miscellaneous
+
+- Align page surfaces and overview details
+- Compact the package manager page
+- Unify spacing across all pages
+
+### Refactor
+
+- Centralize one-shot command execution
+- Preserve per-source session observation facts
+- Centralize native project scan lifecycle
+- Remove Codex and Claude Code extension management
+
 ## [0.1.7] - 2026-11-19
 
 ### Bug Fixes
