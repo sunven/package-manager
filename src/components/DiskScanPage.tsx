@@ -75,7 +75,7 @@ export function DiskScanPage({ view, workflow }: { view: DiskScanView; workflow:
 
   return (
     <main className="view-grid disk-scan-page hum-disk-page" data-view={view.mode}>
-      <PageHeader title="磁盘扫描" description="从一个目录开始，逐层查看文件和子目录的占用。" />
+      <PageHeader title="磁盘扫描" />
 
       <Panel className="disk-scan-controls">
         <PanelHead title="扫描目录" />
