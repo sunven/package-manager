@@ -1,12 +1,30 @@
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "../../components/ui/dropdown-menu";
-import { ArrowClockwise as RefreshCw, ArrowDown, ArrowSquareOut as ExternalLink, ArrowUp, CaretDown, CaretUpDown, ClockCounterClockwise, Copy, FolderOpen, Square, Trash as Trash2, X } from "@phosphor-icons/react";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
+import {
+  ArrowClockwise as RefreshCw,
+  ArrowDown,
+  ArrowSquareOut as ExternalLink,
+  ArrowUp,
+  CaretDown,
+  CaretUpDown,
+  ClockCounterClockwise,
+  Copy,
+  FolderOpen,
+  Trash as Trash2,
+  X,
+} from "@phosphor-icons/react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { toast } from "sonner";
 import {
-  projectName,
   defaultSortDir,
   filterAndSortProjectData,
+  projectName,
   type ProjectDataSort,
   type ProjectDataSortDir,
 } from "../projectCleanup";
@@ -28,7 +46,7 @@ import {
   scanChangeCounts,
 } from "../projectScanHistory";
 import type { ProjectCleanupResult, ProjectScanRecord, UiMessage } from "../types";
-import { formatBytes, formatHomePath } from "../utils/format";
+import { formatBytes, formatCount, formatHomePath } from "../utils/format";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,7 +73,7 @@ import {
 } from "../../components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { ObservationState } from "./ObservationState";
-import { EmptyState, IconButton, PageHeader, Panel, PanelHead } from "./ui";
+import { EmptyState, PageHeader, Panel, PanelHead } from "./ui";
 import { ProjectScanHistoryDialog } from "./ProjectScanHistoryDialog";
 
 export function ProjectCleanupPage({
@@ -175,7 +193,7 @@ export function ProjectCleanupPage({
     <main className="view-grid hum-project-page">
       <PageHeader
         title="项目清理"
-        description="从扫描根目录递归发现 Rust / Maven / Node 项目的派生构建产物；清理在确认后执行。"
+        description="递归扫描根目录下的 Rust target、Maven target 与 Node node_modules，确认后执行清理"
       />
       {displayedMessage ? (
         <Alert variant="destructive">
@@ -197,8 +215,50 @@ export function ProjectCleanupPage({
       ) : null}
 
       <Panel className="hum-project-scope">
-        <PanelHead title="扫描范围" />
-        <div className="hum-project-scope-form flex flex-wrap items-center gap-3 p-4">
+        <PanelHead
+          action={
+            <div className="hum-project-head-actions">
+              <Button
+                className="hum-project-compact-btn"
+                disabled={!view.settings.rootId || scanBusy || batchRunning}
+                onClick={() => void workflow.openRoot().then((outcome) => report(outcome, "打开扫描根目录失败"))}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <ExternalLink data-icon="inline-start" />
+                打开根目录
+              </Button>
+              <Button
+                className="hum-project-compact-btn"
+                disabled={settingsBusy || scanBusy || Boolean(view.batch)}
+                onClick={() => void workflow.chooseRoot().then((outcome) => report(outcome, "无法选择扫描根目录"))}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <FolderOpen data-icon="inline-start" />
+                添加目录预设
+              </Button>
+              {view.settings.activePresetId ? (
+                <Button
+                  aria-label="移除当前预设（不删除目录）"
+                  className="hum-project-compact-btn"
+                  disabled={settingsBusy || scanBusy || Boolean(view.batch)}
+                  onClick={() => void workflow.removePreset(view.settings.activePresetId!).then((outcome) => report(outcome, "无法移除目录预设"))}
+                  size="sm"
+                  title="移除当前预设（不删除目录）"
+                  type="button"
+                  variant="outline"
+                >
+                  移除预设
+                </Button>
+              ) : null}
+            </div>
+          }
+          title="扫描范围"
+        />
+        <div className="hum-project-scope-form">
           {view.settings.phase === "loading" ? (
             <Skeleton className="h-9 min-w-0 flex-1" />
           ) : (
@@ -206,14 +266,16 @@ export function ProjectCleanupPage({
               <DropdownMenuTrigger asChild>
                 <Button
                   aria-label="选择扫描根目录"
-                  className="min-w-0 flex-1 justify-between font-normal"
+                  className="hum-project-root-select min-w-0 flex-1 justify-between font-normal"
                   disabled={settingsBusy || scanBusy || Boolean(view.batch) || !view.settings.presets.length}
                   id="project-cleanup-root"
-                  title={view.settings.rootPath ?? undefined}
+                  title={view.settings.rootPath ? `${view.settings.rootPath}（切换预设后需重新扫描）` : undefined}
                   type="button"
                   variant="outline"
                 >
-                  <span className="truncate">{view.settings.rootPath ? formatHomePath(view.settings.rootPath, homeDirectory) : "尚未选择"}</span>
+                  <span className="truncate font-mono text-xs">
+                    {view.settings.rootPath ? formatHomePath(view.settings.rootPath, homeDirectory) : "尚未选择"}
+                  </span>
                   <CaretDown aria-hidden="true" className="shrink-0 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
@@ -230,9 +292,15 @@ export function ProjectCleanupPage({
                         key={preset.id}
                         value={preset.id}
                       >
-                        <div className="flex min-w-0 flex-col gap-0.5 whitespace-normal">
-                          <span className="break-all">{formatHomePath(preset.path, homeDirectory)}</span>
-                          <span className="text-xs text-muted-foreground">深度 {preset.maxDepth}</span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5 whitespace-normal">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="break-all font-mono text-xs font-medium text-foreground">
+                              {formatHomePath(preset.path, homeDirectory)}
+                            </span>
+                            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                              深度 {preset.maxDepth}
+                            </span>
+                          </div>
                           <span className="text-xs text-muted-foreground">{presetHistoryLabel(view.history, latest)}</span>
                         </div>
                       </DropdownMenuRadioItem>
@@ -242,26 +310,38 @@ export function ProjectCleanupPage({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <label className="flex shrink-0 items-center gap-1" htmlFor="project-cleanup-depth">
+          <label className="hum-project-depth-field" htmlFor="project-cleanup-depth">
             <span className="shrink-0 text-xs text-muted-foreground">深度</span>
             <Input
               aria-describedby="project-cleanup-depth-range"
               aria-invalid={!depthValid}
-              className="w-16"
+              className="hum-project-depth-input"
               disabled={!view.settings.activePresetId || settingsBusy || scanBusy || Boolean(view.batch)}
               id="project-cleanup-depth"
               max={32}
               min={0}
               onChange={(event) => setDepthDraft(event.currentTarget.value)}
               onKeyDown={(event) => { if (event.key === "Enter") void saveDepth(); }}
+              title="0 到 32 的整数；0 只检查根目录，每增加 1 多检查一层子目录"
               type="number"
               value={depthDraft}
             />
           </label>
-          {depthChanged ? <Button disabled={!depthValid || settingsBusy || scanBusy || Boolean(view.batch)} onClick={() => void saveDepth()} size="sm" type="button" variant="outline">保存深度</Button> : null}
+          {depthChanged ? (
+            <Button
+              className="hum-project-action-btn shrink-0"
+              disabled={!depthValid || settingsBusy || scanBusy || Boolean(view.batch)}
+              onClick={() => void saveDepth()}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              保存深度
+            </Button>
+          ) : null}
           {scanBusy ? (
             <Button
-              className="shrink-0"
+              className="hum-project-action-btn shrink-0"
               disabled={Boolean(view.batch) || view.scan.phase === "stopping"}
               onClick={() => report(workflow.requestScanStop(), "无法取消扫描")}
               size="sm"
@@ -273,7 +353,7 @@ export function ProjectCleanupPage({
             </Button>
           ) : null}
           <Button
-            className="shrink-0"
+            className="hum-project-action-btn shrink-0"
             disabled={settingsBusy || depthChanged || !view.settings.rootId || scanBusy || Boolean(view.batch)}
             onClick={() => void workflow.startScan().then((outcome) => report(outcome, "项目派生数据扫描失败"))}
             size="sm"
@@ -283,131 +363,147 @@ export function ProjectCleanupPage({
             扫描项目目录
           </Button>
         </div>
-        <div className="hum-project-tools flex flex-wrap items-center gap-2 px-4 pb-4">
-          <Button
-            className="shrink-0"
-            disabled={!view.settings.rootId || scanBusy || batchRunning}
-            onClick={() => void workflow.openRoot().then((outcome) => report(outcome, "打开扫描根目录失败"))}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <ExternalLink data-icon="inline-start" />
-            打开根目录
-          </Button>
-          <Button
-            className="shrink-0"
-            disabled={settingsBusy || scanBusy || Boolean(view.batch)}
-            onClick={() => void workflow.chooseRoot().then((outcome) => report(outcome, "无法选择扫描根目录"))}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <FolderOpen data-icon="inline-start" />
-            添加目录预设
-          </Button>
-          {view.settings.activePresetId ? <Button disabled={settingsBusy || scanBusy || Boolean(view.batch)} variant="outline" size="sm" type="button" onClick={() => void workflow.removePreset(view.settings.activePresetId!).then((outcome) => report(outcome, "无法移除目录预设"))}>移除当前预设（不删除目录）</Button> : null}
-          <span className="text-xs text-muted-foreground">预设只保存扫描根目录和深度，切换后需要重新扫描。</span>
-        </div>
-        <ObservationState className="px-4 pb-3" item={coverageItem} showNote={false} variant="strip" />
-        {activePreset ? (
-          <ProjectScanSummary
-            depth={view.settings.maxDepth}
-            history={view.history}
-            latest={latestAtDepth}
-            onOpen={() => setHistoryOpen(true)}
-            otherDepthCount={otherDepthCount}
-          />
+
+        <p
+          className={depthChanged && depthValid ? "hum-project-depth-hint" : "sr-only"}
+          id="project-cleanup-depth-range"
+        >
+          扫描深度为 0 到 32 的整数；0 只检查根目录，每增加 1 多检查一层子目录
+        </p>
+        {!depthValid ? (
+          <p className="hum-project-depth-error" role="alert">
+            请输入 0 到 32 之间的整数，再保存深度
+          </p>
         ) : null}
-        <p className="px-4 pb-4 text-xs text-muted-foreground" id="project-cleanup-depth-range">扫描深度为 0 到 32 的整数；0 只检查根目录，每增加 1 多检查一层子目录。</p>
-        {!depthValid ? <p className="px-4 pb-3 text-sm text-destructive" role="alert">请输入 0 到 32 之间的整数，再保存深度。</p> : null}
-        {view.settings.rootMessage ? <Alert><AlertTitle>扫描目录不可用</AlertTitle><AlertDescription>{view.settings.rootMessage}。目录恢复后可重新选择此预设验证。</AlertDescription></Alert> : null}
+        {view.settings.rootMessage ? (
+          <div className="px-4 pb-3">
+            <Alert>
+              <AlertTitle>扫描目录不可用</AlertTitle>
+              <AlertDescription>{view.settings.rootMessage}。目录恢复后可重新选择此预设验证。</AlertDescription>
+            </Alert>
+          </div>
+        ) : null}
+
+        <div className="hum-project-scope-meta">
+          <ObservationState item={coverageItem} showNote={false} variant="strip" />
+          {activePreset ? (
+            <ProjectScanSummary
+              depth={view.settings.maxDepth}
+              history={view.history}
+              latest={latestAtDepth}
+              onOpen={() => setHistoryOpen(true)}
+              otherDepthCount={otherDepthCount}
+            />
+          ) : null}
+        </div>
       </Panel>
 
       <ProjectDataScanNotice view={view} />
 
       <Panel className="hum-project-results overflow-hidden">
         <PanelHead
-          action={<span className="text-xs text-muted-foreground">{visibleCandidates.length} 项</span>}
+          action={<span className="hum-project-count">{formatCount(visibleCandidates.length)} 项</span>}
           title="扫描结果"
         />
-        <dl className="hum-project-totals grid grid-cols-2 gap-4 p-4 lg:grid-cols-4">
-          <div><dt className="text-xs text-muted-foreground">已验证</dt><dd className="font-medium tabular-nums">{formatBytes(view.totals.verifiedBytes)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">待复核 {view.totals.reviewCount} 项</dt><dd className="font-medium tabular-nums">{formatBytes(view.totals.reviewBytes)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">已选择 {view.totals.selectedCount} 项</dt><dd className="font-medium tabular-nums">{formatBytes(view.totals.selectedBytes)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">本轮已清理</dt><dd className="font-medium tabular-nums">{formatBytes(view.totals.cleanedBytes)}</dd></div>
-        </dl>
-        <div className="flex flex-col gap-2">
-          <div className="hum-project-kind border-b p-4">
-            <ToggleGroup
-              aria-label="候选类型"
-              onValueChange={(value) => {
-                if (value === "RustTarget" || value === "MavenTarget" || value === "NodeModules") setKind(value);
-              }}
-              type="single"
-              value={kind}
-            >
-              <ToggleGroupItem value="RustTarget">
-                Rust target
-                <span className="text-xs tabular-nums text-muted-foreground">{rustTotal}</span>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="MavenTarget">
-                Maven target
-                <span className="text-xs tabular-nums text-muted-foreground">{mavenTotal}</span>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="NodeModules">
-                Node node_modules
-                <span className="text-xs tabular-nums text-muted-foreground">{nodeTotal}</span>
-              </ToggleGroupItem>
-            </ToggleGroup>
+        <dl className="hum-project-totals">
+          <div className="hum-project-stat">
+            <dt>已验证</dt>
+            <dd>{formatBytes(view.totals.verifiedBytes)}</dd>
           </div>
-          <div className="hum-project-result-tools flex flex-wrap items-center gap-2 border-b p-4">
+          <div className="hum-project-stat">
+            <dt>待复核 {formatCount(view.totals.reviewCount)} 项</dt>
+            <dd>{formatBytes(view.totals.reviewBytes)}</dd>
+          </div>
+          <div className="hum-project-stat" data-highlighted={view.totals.selectedCount > 0 ? "true" : undefined}>
+            <dt>已选择 {formatCount(view.totals.selectedCount)} 项</dt>
+            <dd>{formatBytes(view.totals.selectedBytes)}</dd>
+          </div>
+          <div className="hum-project-stat">
+            <dt>本轮已清理</dt>
+            <dd>{formatBytes(view.totals.cleanedBytes)}</dd>
+          </div>
+        </dl>
+
+        <div className="hum-project-toolbar">
+          <ToggleGroup
+            aria-label="候选类型"
+            className="hum-project-kind-group"
+            onValueChange={(value) => {
+              if (value === "RustTarget" || value === "MavenTarget" || value === "NodeModules") setKind(value);
+            }}
+            type="single"
+            value={kind}
+          >
+            <ToggleGroupItem value="RustTarget">
+              Rust target
+              <span className="hum-project-kind-count">{formatCount(rustTotal)}</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="MavenTarget">
+              Maven target
+              <span className="hum-project-kind-count">{formatCount(mavenTotal)}</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="NodeModules">
+              Node node_modules
+              <span className="hum-project-kind-count">{formatCount(nodeTotal)}</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
+
+          <div className="hum-project-result-tools">
             <Input
               aria-label="搜索项目或目录路径"
-              className="min-w-56 flex-1"
+              className="hum-project-search"
               onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="搜索项目或目录路径"
+              placeholder="搜索项目或路径"
               type="search"
               value={query}
             />
             <Button
-            aria-describedby={noVisibleEligibleCandidates ? "project-cleanup-selection-status" : undefined}
-            disabled={!selectableVisibleIds.length || allVisibleSelected || Boolean(view.batch)}
-            onClick={() => report(workflow.setSelected(selectableVisibleIds, true), "无法选择可清理候选")}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <Square data-icon="inline-start" />
-            全选当前可清理项
-          </Button>
-          <Button
-            disabled={!view.totals.selectedCount || Boolean(view.batch) || view.scan.phase === "stopping"}
-            onClick={() => report(workflow.clearSelection(), "无法清空选择")}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            取消选择
-          </Button>
-          <Button
-            disabled={!view.totals.selectedCount || Boolean(view.batch)}
-            onClick={() => report(
-              workflow.prepareCleanupBatch(
-                filterAndSortProjectData(candidates, "", sort, "all", sortDir)
-                  .filter((candidate) => candidate.selected)
-                  .map((candidate) => candidate.candidateId),
-              ),
-              "无法准备清理批次",
-            )}
-            size="sm"
-            type="button"
-            variant="destructive"
-          >
-            <Trash2 data-icon="inline-start" />
-            清理 {view.totals.selectedCount} 项
-          </Button>
-          {noVisibleEligibleCandidates ? <p className="basis-full text-xs text-muted-foreground" id="project-cleanup-selection-status" role="status">当前筛选中没有可清理项；请查看各行状态及资格原因。</p> : null}
+              aria-describedby={noVisibleEligibleCandidates ? "project-cleanup-selection-status" : undefined}
+              className="hum-project-compact-btn"
+              disabled={!selectableVisibleIds.length || allVisibleSelected || Boolean(view.batch)}
+              onClick={() => report(workflow.setSelected(selectableVisibleIds, true), "无法选择可清理候选")}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              全选可清理
+            </Button>
+            {view.totals.selectedCount > 0 ? (
+              <Button
+                className="hum-project-compact-btn"
+                disabled={Boolean(view.batch) || view.scan.phase === "stopping"}
+                onClick={() => report(workflow.clearSelection(), "无法清空选择")}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                取消选择
+              </Button>
+            ) : null}
+            <Button
+              className="hum-project-compact-btn"
+              disabled={!view.totals.selectedCount || Boolean(view.batch)}
+              onClick={() => report(
+                workflow.prepareCleanupBatch(
+                  filterAndSortProjectData(candidates, "", sort, "all", sortDir)
+                    .filter((candidate) => candidate.selected)
+                    .map((candidate) => candidate.candidateId),
+                ),
+                "无法准备清理批次",
+              )}
+              size="sm"
+              type="button"
+              variant="destructive"
+            >
+              <Trash2 data-icon="inline-start" />
+              清理 {formatCount(view.totals.selectedCount)} 项
+            </Button>
+          </div>
+          {noVisibleEligibleCandidates ? (
+            <p className="basis-full text-xs text-muted-foreground" id="project-cleanup-selection-status" role="status">
+              当前筛选中没有可清理项，请查看各行状态及原因
+            </p>
+          ) : null}
         </div>
 
         {view.scan.phase === "discovering" && !view.scan.session ? (
@@ -417,13 +513,13 @@ export function ProjectCleanupPage({
             <Skeleton className="h-10 w-full" />
           </div>
         ) : visibleCandidates.length ? (
-          <Table>
+          <Table className="hum-project-table">
             <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="hum-project-check-col">
                   <Checkbox
-                    aria-label="选择当前可见的可清理项"
                     aria-describedby={noVisibleEligibleCandidates ? "project-cleanup-selection-status" : undefined}
+                    aria-label="选择当前可见的可清理项"
                     checked={allVisibleSelected}
                     disabled={!selectableVisibleIds.length || Boolean(view.batch)}
                     onCheckedChange={(checked) => {
@@ -436,60 +532,59 @@ export function ProjectCleanupPage({
                 </TableHead>
                 <TableHead
                   aria-sort={sort === "path" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                  className="hum-project-path-col"
                 >
-                  <Button
+                  <button
                     aria-label="按路径排序"
-                    className="-ml-2"
+                    className="hum-sort"
+                    data-active={sort === "path"}
                     onClick={() => cycleSort("path")}
-                    size="sm"
                     type="button"
-                    variant="ghost"
                   >
-                    目录路径
+                    项目与路径
                     <SortDirIcon active={sort === "path"} dir={sortDir} />
-                  </Button>
+                  </button>
                 </TableHead>
                 <TableHead
                   aria-sort={sort === "size" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-                  className="text-right"
+                  className="hum-project-size-col"
                 >
-                  <Button
+                  <button
                     aria-label="按占用排序"
-                    className="ml-auto"
+                    className="hum-sort hum-sort-end"
+                    data-active={sort === "size"}
                     onClick={() => cycleSort("size")}
-                    size="sm"
                     type="button"
-                    variant="ghost"
                   >
                     占用
                     <SortDirIcon active={sort === "size"} dir={sortDir} />
-                  </Button>
+                  </button>
                 </TableHead>
                 <TableHead
                   aria-sort={sort === "modified" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                  className="hum-project-modified-col"
                 >
-                  <Button
+                  <button
                     aria-label="按最近修改时间排序"
-                    className="-ml-2"
+                    className="hum-sort"
+                    data-active={sort === "modified"}
                     onClick={() => cycleSort("modified")}
-                    size="sm"
                     type="button"
-                    variant="ghost"
                   >
                     最近修改
                     <SortDirIcon active={sort === "modified"} dir={sortDir} />
-                  </Button>
+                  </button>
                 </TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead className="text-right">操作</TableHead>
+                <TableHead className="hum-project-status-col">状态</TableHead>
+                <TableHead className="hum-project-actions-col">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visibleCandidates.map((candidate) => (
                 <ProjectDataRow
                   active={runningCandidateIds.has(candidate.candidateId)}
-                  candidate={candidate}
                   batch={view.batch}
+                  candidate={candidate}
                   copyPath={copyPath}
                   homeDirectory={homeDirectory}
                   key={candidate.candidateId}
@@ -515,7 +610,6 @@ export function ProjectCleanupPage({
             }
           />
         )}
-        </div>
       </Panel>
 
       {activePreset ? (
@@ -534,9 +628,9 @@ export function ProjectCleanupPage({
       <ProjectCleanupDialog
         batch={view.batch}
         homeDirectory={homeDirectory}
+        onShowHistory={onShowHistory}
         report={report}
         workflow={workflow}
-        onShowHistory={onShowHistory}
       />
     </main>
   );
@@ -592,21 +686,19 @@ function ProjectScanSummary({
     text = parts.join("，");
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-3 text-xs text-muted-foreground">
+    <div className="hum-project-history-strip">
       <span className="flex min-w-0 items-center gap-1.5">
-        <ClockCounterClockwise aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 break-words">{text}</span>
+        <ClockCounterClockwise aria-hidden="true" className="size-3.5 shrink-0" />
+        <span className="min-w-0 break-words tabular-nums">{text}</span>
       </span>
-      <Button
-        className="ml-auto shrink-0"
+      <button
+        className="hum-project-history-link"
         disabled={loading}
         onClick={onOpen}
-        size="sm"
         type="button"
-        variant="ghost"
       >
         查看扫描记录
-      </Button>
+      </button>
     </div>
   );
 }
@@ -654,44 +746,54 @@ function ProjectDataScanNotice({ view }: { view: ProjectCleanupView }) {
     );
   }
   const session = view.scan.session;
-  const first = session?.errors[0];
-  const hasRustCandidates = session?.candidates.some(
+  if (!session) return null;
+  const first = session.errors[0];
+  const hasRustCandidates = session.candidates.some(
     (candidate) => candidate.kind === "RustTarget",
   );
-  const hasMavenCandidates = session?.candidates.some(
+  const hasMavenCandidates = session.candidates.some(
     (candidate) => candidate.kind === "MavenTarget",
   );
-  return session ? (
-    <div className="grid gap-2 md:grid-cols-2">
-      {session.status === "Partial" ? (
-        <Alert>
-          <AlertTitle>扫描部分完成</AlertTitle>
-          <AlertDescription>
-            已跳过 {session.skipped} 个无法读取的目录{first ? `；${first.path}：${first.message}` : ""}。
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {!session.cargoAvailable && hasRustCandidates ? (
-        <Alert>
-          <AlertTitle>Cargo 不可用</AlertTitle>
-          <AlertDescription>{session.cargoMessage ?? "Rust target 不可清理；其他类型不受影响。"}</AlertDescription>
-        </Alert>
-      ) : null}
-      {!session.mavenAvailable && hasMavenCandidates ? (
-        <Alert>
-          <AlertTitle>Maven 不可用</AlertTitle>
-          <AlertDescription>{session.mavenMessage ?? "Maven target 不可清理；其他类型不受影响。"}</AlertDescription>
-        </Alert>
-      ) : null}
+  const notices: ReactNode[] = [];
+  if (session.status === "Partial") {
+    notices.push(
+      <Alert key="partial">
+        <AlertTitle>扫描部分完成</AlertTitle>
+        <AlertDescription>
+          已跳过 {session.skipped} 个无法读取的目录{first ? `；${first.path}：${first.message}` : ""}。
+        </AlertDescription>
+      </Alert>,
+    );
+  }
+  if (!session.cargoAvailable && hasRustCandidates) {
+    notices.push(
+      <Alert key="cargo">
+        <AlertTitle>Cargo 不可用</AlertTitle>
+        <AlertDescription>{session.cargoMessage ?? "Rust target 不可清理；其他类型不受影响。"}</AlertDescription>
+      </Alert>,
+    );
+  }
+  if (!session.mavenAvailable && hasMavenCandidates) {
+    notices.push(
+      <Alert key="maven">
+        <AlertTitle>Maven 不可用</AlertTitle>
+        <AlertDescription>{session.mavenMessage ?? "Maven target 不可清理；其他类型不受影响。"}</AlertDescription>
+      </Alert>,
+    );
+  }
+  if (!notices.length) return null;
+  return (
+    <div className={notices.length > 1 ? "grid gap-2 md:grid-cols-2" : "grid gap-2"}>
+      {notices}
     </div>
-  ) : null;
+  );
 }
 
 function SortDirIcon({ active, dir }: { active: boolean; dir: ProjectDataSortDir }) {
-  if (!active) return <CaretUpDown aria-hidden="true" className="text-muted-foreground" data-icon="inline-end" />;
+  if (!active) return <CaretUpDown aria-hidden="true" className="opacity-60" />;
   return dir === "asc"
-    ? <ArrowUp aria-hidden="true" data-icon="inline-end" />
-    : <ArrowDown aria-hidden="true" data-icon="inline-end" />;
+    ? <ArrowUp aria-hidden="true" />
+    : <ArrowDown aria-hidden="true" />;
 }
 
 function ProjectDataRow({
@@ -715,15 +817,16 @@ function ProjectDataRow({
 }) {
   const selectable = candidate.cleanability.kind === "cleanable";
   const displayName = rowProjectName(candidate);
+  const formattedPath = formatHomePath(candidate.directoryPath, homeDirectory);
   const blockedReason = candidateCleanabilityMessage(candidate, scanStopped);
   const blockedReasonId = `project-candidate-${encodeURIComponent(candidate.candidateId)}-eligibility`;
 
   return (
     <TableRow data-state={candidate.selected ? "selected" : undefined}>
-      <TableCell>
+      <TableCell className="hum-project-check-col">
         <Checkbox
-          aria-label={`选择 ${displayName}`}
           aria-describedby={!selectable ? blockedReasonId : undefined}
+          aria-label={`选择 ${displayName}`}
           checked={candidate.selected}
           disabled={!selectable || Boolean(batch)}
           onCheckedChange={(checked) => report(
@@ -732,35 +835,41 @@ function ProjectDataRow({
           )}
         />
       </TableCell>
-      <TableCell className="max-w-96 whitespace-normal">
-        <span className="block truncate text-xs text-muted-foreground" title={candidate.directoryPath}>
-          {highlightPathName(formatHomePath(candidate.directoryPath, homeDirectory), displayName)}
-        </span>
+      <TableCell className="hum-project-path-cell">
+        <span className="hum-project-name" title={displayName}>{displayName}</span>
+        <span className="hum-project-path" title={candidate.directoryPath}>{formattedPath}</span>
       </TableCell>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className="hum-project-size-cell">
         {measurementSize(candidate)}
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="hum-project-modified-cell">
         {formatModified(candidate.measurement.latestModifiedMs)}
       </TableCell>
-      <TableCell>
+      <TableCell className="hum-project-status-cell">
         <CandidateStatusBadge active={active} candidate={candidate} />
-        {blockedReason ? <p className="mt-1 max-w-64 text-xs text-muted-foreground" id={blockedReasonId}>{blockedReason}</p> : null}
+        {blockedReason ? (
+          <p className="hum-project-blocked-reason" id={blockedReasonId}>
+            {blockedReason}
+          </p>
+        ) : null}
       </TableCell>
-      <TableCell>
-        <div className="flex justify-end gap-1">
-          <IconButton label={`复制 ${candidateDirectoryName(candidate)} 路径`} onClick={() => void copyPath(candidate.directoryPath)}>
+      <TableCell className="hum-project-actions-col">
+        <div className="hum-project-row-actions">
+          <RowActionButton
+            label={`复制 ${candidateDirectoryName(candidate)} 路径`}
+            onClick={() => void copyPath(candidate.directoryPath)}
+          >
             <Copy />
-          </IconButton>
-          <IconButton
+          </RowActionButton>
+          <RowActionButton
             label="打开项目目录"
             onClick={() => void workflow.openCandidate(candidate.candidateId, "Project").then(
               (outcome) => report(outcome, "打开项目目录失败"),
             )}
           >
             <FolderOpen />
-          </IconButton>
-          <IconButton
+          </RowActionButton>
+          <RowActionButton
             disabled={candidate.measurement.status === "Missing"}
             label={`打开 ${candidateDirectoryName(candidate)} 目录`}
             onClick={() => void workflow.openCandidate(candidate.candidateId, "Directory").then(
@@ -768,10 +877,37 @@ function ProjectDataRow({
             )}
           >
             <ExternalLink />
-          </IconButton>
+          </RowActionButton>
         </div>
       </TableCell>
     </TableRow>
+  );
+}
+
+function RowActionButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      aria-label={label}
+      className="hum-row-action"
+      disabled={disabled}
+      onClick={onClick}
+      size="icon-xs"
+      title={label}
+      type="button"
+      variant="ghost"
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -807,7 +943,13 @@ function CandidateStatusBadge({
   active: boolean;
   candidate: ProjectCleanupCandidateView;
 }) {
-  if (active) return <Badge variant="secondary">清理中</Badge>;
+  if (active) {
+    return (
+      <Badge className="status-badge" data-status="Pending" variant="secondary">
+        清理中
+      </Badge>
+    );
+  }
   if (candidate.cleanup.kind === "attempted" && candidate.cleanup.outcome.kind === "effect-failed") {
     return (
       <Badge title={candidate.cleanup.outcome.failure.message} variant="destructive">
@@ -824,10 +966,17 @@ function CandidateStatusBadge({
       Skipped: "已不存在",
       Rejected: "已拒绝",
     };
+    if (cleanupResult.status === "Succeeded") {
+      return (
+        <Badge className="status-badge" data-status="Ready" title={cleanupResult.message ?? undefined}>
+          {labels[cleanupResult.status]}
+        </Badge>
+      );
+    }
     return (
       <Badge
         title={cleanupResult.message ?? undefined}
-        variant={cleanupResult.status === "Succeeded" ? "default" : cleanupResult.status === "Skipped" ? "outline" : "destructive"}
+        variant={cleanupResult.status === "Skipped" ? "outline" : "destructive"}
       >
         {labels[cleanupResult.status]}
       </Badge>
@@ -843,10 +992,18 @@ function CandidateStatusBadge({
       Unrecognized: "待复核",
       Ready: "可清理",
     };
-    return <Badge title={candidate.message ?? undefined} variant="outline">{labels[candidate.status]}</Badge>;
+    return (
+      <Badge className="tone-review" title={candidate.message ?? undefined} variant="outline">
+        {labels[candidate.status]}
+      </Badge>
+    );
   }
   if (candidate.cleanability.kind === "measuring") {
-    return <Badge variant="secondary">测量中</Badge>;
+    return (
+      <Badge className="status-badge" data-status="Pending" variant="secondary">
+        测量中
+      </Badge>
+    );
   }
   if (
     candidate.cleanability.kind === "blocked"
@@ -866,13 +1023,15 @@ function CandidateStatusBadge({
     && candidate.cleanability.reason === "cleanup-mechanism-unavailable"
   ) {
     return (
-      <Badge variant="outline">
+      <Badge className="tone-review" variant="outline">
         {candidate.kind === "RustTarget" ? "Cargo 不可用" : "Maven 不可用"}
       </Badge>
     );
   }
-  if (candidate.cleanability.kind === "cleanable") return <Badge>可清理</Badge>;
-  return <Badge variant="outline">需要重新扫描</Badge>;
+  if (candidate.cleanability.kind === "cleanable") {
+    return <span className="hum-project-ready">可清理</span>;
+  }
+  return <Badge className="tone-review" variant="outline">需要重新扫描</Badge>;
 }
 
 function ProjectCleanupDialog({
@@ -953,28 +1112,38 @@ function ProjectCleanupDialog({
         {batch?.phase === "result" && batchHistory ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {batchHistory.warning ? <p className="text-muted-foreground">维护历史未完整保存：{batchHistory.warning}</p> : null}
-            {batchHistory.id && onShowHistory ? <Button onClick={() => { workflow.closeCleanupBatch(); onShowHistory(batchHistory.id); }} size="sm" type="button" variant="outline">已保存到维护历史</Button> : null}
+            {batchHistory.id && onShowHistory ? (
+              <Button
+                className="hum-project-compact-btn"
+                onClick={() => { workflow.closeCleanupBatch(); onShowHistory(batchHistory.id); }}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                已保存到维护历史
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
-        <div className="max-h-64 overflow-y-auto border bg-muted/20">
+        <div className="hum-project-batch-list">
           {candidates.map((candidate) => {
             const outcome = candidate.state.kind === "finished" ? candidate.state.outcome : null;
             const result = outcome?.kind === "result" ? outcome.result : null;
             const error = outcome?.kind === "effect-failed" ? outcome.failure.message : null;
             const stopped = candidate.state.kind === "stopped";
             return (
-              <div className="grid gap-1 border-b px-4 py-3 last:border-b-0" key={candidate.candidateId}>
+              <div className="hum-project-batch-item" key={candidate.candidateId}>
                 <div className="flex min-w-0 items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-sm font-medium">{rowProjectName(candidate)}</span>
                     <Badge variant="outline">{candidateTypeLabel(candidate)}</Badge>
                   </div>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                     {result ? formatBytes(result.cleanedBytes) : formatBytes(candidate.beforeBytes)}
                   </span>
                 </div>
-                <span className="truncate text-xs text-muted-foreground" title={candidate.directoryPath}>
+                <span className="truncate font-mono text-xs text-muted-foreground" title={candidate.directoryPath}>
                   {formatHomePath(candidate.directoryPath, homeDirectory)}
                 </span>
                 {error ? <span className="text-xs text-destructive">{error}</span> : null}
@@ -1059,24 +1228,7 @@ function candidateTypeLabel(candidate: Pick<ProjectCleanupCandidateView, "kind">
   return "Node node_modules";
 }
 
-function highlightPathName(formattedPath: string, name: string) {
-  if (!name) return formattedPath;
-  const tokens = formattedPath.split(/([/\\])/);
-  if (!tokens.some((token) => token === name)) return formattedPath;
-  return tokens.map((token, index) =>
-    token === name ? (
-      <Fragment key={index}>
-        <span className="font-medium text-primary">{token}</span>
-      </Fragment>
-    ) : (
-      <Fragment key={index}>{token}</Fragment>
-    ),
-  );
-}
-
 function rowProjectName(candidate: Pick<ProjectCleanupCandidateView, "kind" | "projectPath">) {
-  // Tauri 应用的 Rust 工程在 src-tauri 子目录里，直接显示末段会撞名；
-  // 此时显示上一级目录（真正的项目名），第二行完整路径保持不变。
   if (candidate.kind === "RustTarget") {
     const parts = candidate.projectPath.split(/[\\/]/).filter(Boolean);
     if (parts.length >= 2 && parts[parts.length - 1] === "src-tauri") {
@@ -1097,10 +1249,11 @@ function cleanupWarning(rustCount: number, mavenCount: number, nodeCount: number
 
 function measurementSize(candidate: ProjectCleanupCandidateView) {
   const measurement = candidate.measurement;
-  if (candidate.status === "Symlink" || candidate.status === "NotDirectory") return "-";
+  if (candidate.status === "Symlink" || candidate.status === "NotDirectory") return "—";
   if (measurement.status === "Pending") return "测量中";
-  if (measurement.bytes === null) return "-";
-  return measurement.status === "Partial" ? `≥ ${measurement.human ?? formatBytes(measurement.bytes)}` : measurement.human ?? formatBytes(measurement.bytes);
+  if (measurement.bytes === null) return "—";
+  const formatted = formatBytes(measurement.bytes);
+  return measurement.status === "Partial" ? `≥ ${formatted}` : formatted;
 }
 
 const modifiedFormatter = new Intl.DateTimeFormat("zh-CN", {
@@ -1112,7 +1265,7 @@ const modifiedFormatter = new Intl.DateTimeFormat("zh-CN", {
 });
 
 function formatModified(milliseconds: number | null) {
-  if (milliseconds === null) return "-";
+  if (milliseconds === null) return "—";
   return modifiedFormatter.format(new Date(milliseconds));
 }
 
