@@ -1,129 +1,944 @@
-/* Keep the existing Clean Up shell and Hum tokens; directory names lead the page. */
-.disk-scan-page { min-width: 0; }
-.disk-scan-page .industrial-empty-state { width: auto; }
-.disk-scan-hint { color: var(--muted-foreground); font-size: var(--text-sm); margin: 0; }
-.disk-scan-controls { padding: var(--space-md); }
-.disk-scan-controls label { display: block; margin-bottom: 8px; font-weight: 500; }
-.disk-scan-inputs { display: flex; gap: 8px; align-items: center; }
-.disk-scan-inputs input { min-width: 0; flex: 1; }
-.disk-scan-inputs button { flex-shrink: 0; }
-.disk-scan-controls .disk-scan-hint { margin-top: 12px; }
-.disk-scan-summary { padding: 0; min-width: 0; }
-.disk-scan-record { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
-.disk-scan-record time, .disk-scan-record span { font-size: var(--text-sm); color: var(--muted-foreground); }
-.disk-scan-record time { margin-left: auto; }
-.disk-scan-root { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-sm); margin: 8px 0 16px; }
-.disk-scan-metrics { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0 0 16px; font-variant-numeric: tabular-nums; }
-.disk-scan-metrics dt { color: var(--muted-foreground); font-size: var(--text-sm); }
-.disk-scan-metrics dd { font-size: var(--text-xl); margin: 4px 0 0; }
-.disk-scan-diagnostic { margin: 8px 0; overflow-wrap: anywhere; }
-.disk-scan-browser { overflow: hidden; }
-.disk-scan-browser-head { display: flex; flex: 1; min-width: min(100%, 300px); align-items: center; gap: 12px; padding: 12px var(--space-md); }
-.disk-scan-browser-head > button { flex: none; }
-.disk-scan-breadcrumbs { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; gap: 4px; }
-.disk-scan-breadcrumbs span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.disk-scan-breadcrumbs button { text-align: left; overflow-wrap: anywhere; color: var(--muted-foreground); }
-.disk-scan-breadcrumbs button:hover { color: var(--foreground); text-decoration: underline; }
-.disk-scan-breadcrumbs svg { width: 14px; height: 14px; flex: none; }
-.disk-scan-directory-size { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.disk-scan-directory-note { padding: 0 var(--space-md); overflow-wrap: anywhere; color: var(--muted-foreground); }
-.disk-scan-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-sm); }
-.disk-scan-table th { font-weight: 400; color: var(--muted-foreground); text-align: left; padding: 10px var(--space-md); }
-.disk-scan-table th:first-child { width: 40%; }
-.disk-scan-table th:nth-child(2) { width: 12%; }
-.disk-scan-table th:nth-child(3) { width: 16%; text-align: right; }
-.disk-scan-table th:nth-child(5) { width: 94px; }
-.disk-scan-table td { padding: 10px var(--space-md); border-top: 1px solid var(--border); vertical-align: middle; }
-.disk-scan-name > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.disk-scan-name svg { width: 18px; height: 18px; flex: none; color: var(--muted-foreground); }
-.disk-scan-name button { display: flex; align-items: center; gap: 4px; text-align: left; min-height: 36px; min-width: 0; overflow-wrap: anywhere; }
-.disk-scan-name button:hover { text-decoration: underline; }
-.disk-scan-name span { overflow-wrap: anywhere; }
-.disk-scan-type, .disk-scan-status { color: var(--muted-foreground); }
-.disk-scan-status small { display: block; font-size: inherit; overflow-wrap: anywhere; margin-top: 4px; }
-.disk-scan-size { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.disk-scan-copy { text-align: right; }
-.disk-scan-list-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--space-md); color: var(--muted-foreground); font-size: var(--text-sm); border-top: 1px solid var(--border); }
-.disk-scan-result-head { display: flex; flex-wrap: wrap; align-items: stretch; border-bottom: 1px solid var(--border); }
-.disk-scan-view-switch { display: flex; flex: none; align-items: stretch; gap: 24px; padding-inline: var(--space-md); }
-.disk-scan-view-switch button { min-height: 48px; padding: 8px 0; border-bottom: 2px solid transparent; color: var(--muted-foreground); font-size: var(--text-sm); }
-.disk-scan-view-switch button[aria-pressed="true"] { border-bottom-color: var(--foreground); color: var(--foreground); font-weight: 500; }
-.disk-scan-group-filter { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px var(--space-md); border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
-/* One full-width chart, sharing the browser's 16px content edges. */
-.disk-scan-chart { min-width: 0; padding: 0 var(--space-md) 16px; }
-.disk-scan-chart-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 12px 0; font-size: var(--text-sm); }
-.disk-scan-chart-caption p { margin: 0; }
-.disk-scan-chart-caption span { color: var(--muted-foreground); }
-.disk-scan-treemap-canvas { width: 100%; height: clamp(260px, 36vh, 360px); }
-.disk-scan-chart-tooltip { max-width: min(380px, 65vw); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-.disk-scan-chart-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding-top: 8px; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.disk-scan-chart-groups { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 0 12px; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
-.disk-scan-chart-groups button { min-height: 32px; text-align: left; color: var(--muted-foreground); }
-.disk-scan-chart-groups button:not(:disabled):hover { color: var(--foreground); text-decoration: underline; }
-.disk-scan-chart-groups strong { margin-inline: 4px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--foreground); }
-.disk-scan-chart-groups button:disabled { cursor: default; }
-.disk-scan-chart-detail { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-top: 12px; font-size: var(--text-sm); }
-.disk-scan-chart-detail > div { min-width: 0; overflow-wrap: anywhere; }
-.disk-scan-chart-detail > button { flex: none; }
-.disk-scan-chart-detail strong { font-weight: 500; }
-.disk-scan-chart-detail p { margin: 4px 0 0; color: var(--muted-foreground); }
-.disk-scan-detail-path { font-family: var(--font-mono); }
-.disk-scan-chart-help { margin: 12px 0 0; font-size: var(--text-sm); color: var(--muted-foreground); }
-.disk-scan-page[data-view="treemap"] .disk-scan-root { margin-bottom: 12px; }
-.disk-scan-page[data-view="treemap"] .disk-scan-metrics { margin-bottom: 8px; }
-@media (max-width: 760px) {
-  .disk-scan-root { margin: 6px 0 12px; }
-  .disk-scan-inputs { flex-wrap: wrap; }
-  .disk-scan-inputs input { flex-basis: 100%; }
-  .disk-scan-browser-head { flex-wrap: wrap; }
-  .disk-scan-directory-size { margin-left: auto; }
-  .disk-scan-record time { margin-left: 0; }
-  .disk-scan-table thead { display: none; }
-  .disk-scan-table tbody { display: block; }
-  .disk-scan-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; padding: 10px var(--space-md); gap: 4px 8px; border-top: 1px solid var(--border); }
-  .disk-scan-table td, .disk-scan-table td:first-child { padding: 0; border: 0; }
-  .disk-scan-name { grid-column: 1; grid-row: 1; align-self: center; }
-  .disk-scan-size { grid-column: 2; grid-row: 1; align-self: center; }
-  .disk-scan-copy { grid-column: 3; grid-row: 1 / 4; align-self: center; }
-  .disk-scan-type { grid-column: 1 / 3; grid-row: 2; }
-  .disk-scan-status { grid-column: 1 / 3; grid-row: 3; }
-  .disk-scan-name button, .disk-scan-copy button, .disk-scan-breadcrumbs button { min-height: 44px; }
-  .disk-scan-name button { width: 100%; }
-  .disk-scan-metrics { gap: 12px 24px; margin-bottom: 8px; }
-  .disk-scan-metrics dd { font-size: var(--text-lg); }
-  .disk-scan-browser-head { padding: 12px var(--space-md); }
-  .disk-scan-view-switch { padding-inline: var(--space-md); }
-  .disk-scan-result-head { display: block; }
-  .disk-scan-view-switch { border-bottom: 1px solid var(--border); }
-  .disk-scan-chart { padding-inline: var(--space-md); }
-  .disk-scan-group-filter { padding-inline: var(--space-md); }
-  .disk-scan-chart-groups button { min-height: 44px; }
-  .disk-scan-chart-detail { flex-wrap: wrap; }
+/* Disk Scan · aligned to the Hum paper & ink system */
+
+.hum-disk-page {
+  gap: var(--space-md);
+  min-width: 0;
 }
 
-/* Selection stays beside the name; operation status survives the follow-up scan. */
-.disk-scan-name input, .disk-removal-toolbar input { width: 16px; height: 16px; flex: none; accent-color: var(--primary); }
-.disk-scan-copy > div { display: flex; justify-content: flex-end; gap: 4px; }
-.disk-removal-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px var(--space-md); border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
-.disk-removal-toolbar label { display: inline-flex; align-items: center; gap: 8px; }
-.disk-removal-toolbar > span { color: var(--muted-foreground); }
-.disk-removal-result { padding: var(--space-md); font-size: var(--text-sm); }
-.disk-removal-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.disk-removal-result-head > button { margin-left: auto; }
-.disk-removal-result p { margin: 8px 0; overflow-wrap: anywhere; }
-.disk-removal-result summary { cursor: pointer; padding-block: 8px; }
-.disk-removal-targets { list-style: none; padding: 0; margin: 0; max-height: 32vh; overflow: auto; }
-.disk-removal-targets li { padding: 12px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.disk-removal-targets li:last-child { border-bottom: 0; }
-.disk-removal-targets p { margin: 4px 0 0; color: var(--muted-foreground); }
-.disk-removal-confirm { max-height: calc(100dvh - 32px); overflow: auto; font-size: var(--text-sm); }
-.disk-removal-note { color: var(--destructive); }
-.disk-removal-context { z-index: 60; padding: 4px; min-width: 160px; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 16px #0002; font-size: var(--text-sm); }
-.disk-removal-context [role="menuitem"] { padding: 8px 12px; border-radius: 8px; outline: none; cursor: default; }
-.disk-removal-context [data-highlighted] { background: var(--accent); }
-.disk-removal-context [data-disabled] { opacity: .5; }
-.disk-scan-page button:disabled { cursor: default; }
+.hum-disk-page .industrial-panel-head {
+  min-height: 48px;
+  padding: var(--space-xs) var(--space-md);
+}
+
+.disk-scan-page .industrial-empty-state {
+  width: auto;
+}
+
+.disk-scan-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* Scope controls */
+.disk-scan-controls {
+  padding: 0;
+}
+
+.disk-scan-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.disk-scan-inputs [data-slot="input"] {
+  flex: 1;
+  min-width: 220px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-inset);
+  padding-inline: var(--space-sm);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-inputs button {
+  flex-shrink: 0;
+}
+
+.disk-scan-scope-meta {
+  padding: var(--space-xs) var(--space-md);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: color-mix(in oklab, var(--secondary) 45%, var(--card));
+}
+
+/* Status indicator dot shared by scan phase & entry status */
+.disk-scan-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.disk-scan-status-pill::before {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  content: "";
+}
+
+.disk-scan-status-pill[data-phase="completed"] {
+  color: var(--foreground);
+}
+
+.disk-scan-status-pill[data-phase="completed"]::before {
+  background: var(--hum-mint-deep);
+}
+
+.disk-scan-status-pill[data-phase="running"],
+.disk-scan-status-pill[data-phase="pending"] {
+  color: var(--data);
+}
+
+.disk-scan-status-pill[data-phase="running"]::before,
+.disk-scan-status-pill[data-phase="pending"]::before {
+  background: var(--data);
+}
+
+.disk-scan-status-pill[data-phase="partial"],
+.disk-scan-status-pill[data-phase="limited"],
+.disk-scan-status-pill[data-phase="stopped"] {
+  color: var(--pastel-yellow-text);
+}
+
+.disk-scan-status-pill[data-phase="partial"]::before,
+.disk-scan-status-pill[data-phase="limited"]::before,
+.disk-scan-status-pill[data-phase="stopped"]::before {
+  background: var(--pastel-yellow-text);
+}
+
+/* Scan summary panel */
+.disk-scan-summary-panel {
+  overflow: hidden;
+  padding: 0;
+}
+
+.disk-scan-summary {
+  min-width: 0;
+}
+
+.disk-scan-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.disk-scan-record time {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-scan-root-strip {
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 35%, var(--card));
+}
+
+.disk-scan-root {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.disk-scan-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-scan-stat {
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+}
+
+.disk-scan-stat + .disk-scan-stat {
+  border-inline-start: 1px solid var(--border);
+}
+
+.disk-scan-stat dt {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-stat dd {
+  margin: var(--space-2xs) 0 0;
+  color: var(--foreground);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.disk-scan-summary-notes {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) var(--space-md);
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 45%, var(--card));
+}
+
+.disk-scan-diagnostic {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Browser panel */
+.disk-scan-browser {
+  overflow: hidden;
+}
+
+.disk-scan-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  background: var(--secondary);
+}
+
+.disk-scan-browser-head {
+  display: flex;
+  flex: 1;
+  min-width: min(100%, 280px);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.disk-scan-browser-head > button {
+  flex: none;
+}
+
+.disk-scan-breadcrumbs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-breadcrumbs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.disk-scan-breadcrumbs button {
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: background-color var(--dur-micro) var(--ease-snap), color var(--dur-micro) var(--ease-snap);
+}
+
+.disk-scan-breadcrumbs button:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.disk-scan-breadcrumbs svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.disk-scan-breadcrumb-current {
+  padding: 2px var(--space-2xs);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.disk-scan-directory-size {
+  flex: none;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.disk-scan-view-switch.tab-line {
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-inset);
+  background: color-mix(in oklab, var(--hum-paper-3) 70%, var(--secondary));
+}
+
+.disk-scan-view-switch.tab-line button {
+  height: 28px;
+  min-height: 28px;
+  border-radius: var(--radius-small);
+  padding-inline: var(--space-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+/* Selection & batch removal toolbar */
+.disk-removal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.disk-scan-selected-count,
+.disk-scan-toolbar-note {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-scan-group-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 45%, var(--card));
+  font-size: var(--text-xs);
+}
+
+.disk-scan-directory-note {
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 45%, var(--card));
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+/* Directory table aligned with Hum table conventions */
+.disk-scan-table {
+  table-layout: fixed;
+  font-size: var(--text-sm);
+}
+
+.disk-scan-table [data-slot="table-header"] {
+  background: transparent;
+}
+
+.disk-scan-table [data-slot="table-head"] {
+  height: 36px;
+  padding-inline: 0 var(--space-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.disk-scan-table [data-slot="table-head"]:first-child,
+.disk-scan-table [data-slot="table-cell"]:first-child {
+  padding-inline-start: var(--space-md);
+}
+
+.disk-scan-table [data-slot="table-head"]:last-child,
+.disk-scan-table [data-slot="table-cell"]:last-child {
+  padding-inline-end: var(--space-md);
+}
+
+.disk-scan-table [data-slot="table-cell"] {
+  padding-block: var(--space-xs);
+  padding-inline: 0 var(--space-sm);
+  vertical-align: middle;
+}
+
+.disk-scan-name-col {
+  width: 44%;
+}
+
+.disk-scan-type-col {
+  width: 11%;
+}
+
+.disk-scan-size-col {
+  width: 15%;
+  text-align: right;
+}
+
+.disk-scan-table :is([data-slot="table-head"].disk-scan-size-col, [data-slot="table-cell"].disk-scan-size) {
+  padding-inline-end: var(--space-lg);
+}
+
+.disk-scan-status-col {
+  width: auto;
+}
+
+.disk-scan-actions-col {
+  width: 84px;
+  text-align: right;
+}
+
+.disk-scan-name {
+  white-space: normal;
+}
+
+.disk-scan-name-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.disk-scan-entry-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.disk-scan-name-row button {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: 2px var(--space-xs);
+  margin-inline-start: calc(-1 * var(--space-xs));
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: background-color var(--dur-micro) var(--ease-snap), color var(--dur-micro) var(--ease-snap);
+}
+
+.disk-scan-name-row button:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.disk-scan-entry-caret {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.disk-scan-entry-label {
+  min-width: 0;
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.disk-scan-type {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-size {
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.disk-scan-status {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  white-space: normal;
+}
+
+.disk-scan-entry-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-entry-status::before {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  content: "";
+}
+
+.disk-scan-entry-status[data-status="complete"]::before {
+  background: var(--hum-mint-deep);
+}
+
+.disk-scan-entry-status[data-status="scanning"]::before,
+.disk-scan-entry-status[data-status="pending"]::before {
+  background: var(--data);
+}
+
+.disk-scan-entry-status[data-status="partial"] {
+  color: var(--pastel-yellow-text);
+}
+
+.disk-scan-entry-status[data-status="partial"]::before {
+  background: var(--pastel-yellow-text);
+}
+
+.disk-scan-entry-status[data-status="excluded"]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.2px var(--muted-foreground);
+}
+
+.disk-scan-status small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.disk-scan-table [data-slot="table-row"][data-state="selected"] :is(.disk-scan-entry-label, .disk-scan-name-row button, .disk-scan-size) {
+  color: var(--selection-foreground);
+}
+
+.disk-scan-table [data-slot="table-row"][data-state="selected"] :is(.disk-scan-type, .disk-scan-entry-status, .disk-scan-status small, .disk-scan-entry-icon, .disk-scan-entry-caret) {
+  color: color-mix(in oklab, var(--selection-foreground) 80%, transparent);
+}
+
+.disk-scan-copy {
+  text-align: right;
+}
+
+.disk-scan-copy > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.disk-scan-list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-scan-browser-foot {
+  padding: var(--space-xs) var(--space-md);
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklab, var(--secondary) 45%, var(--card));
+}
+
+/* Treemap section */
+.disk-scan-chart {
+  min-width: 0;
+  padding: 0 var(--space-md) var(--space-md);
+}
+
+.disk-scan-chart-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) 0;
+  font-size: var(--text-xs);
+}
+
+.disk-scan-chart-caption p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.disk-scan-treemap-frame {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inset);
+  background: var(--card);
+}
+
+.disk-scan-treemap-canvas {
+  width: 100%;
+  height: clamp(260px, 36vh, 360px);
+}
+
+.disk-scan-chart-tooltip {
+  max-width: min(380px, 65vw);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.disk-scan-chart-meta {
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-inset);
+  background: color-mix(in oklab, var(--secondary) 55%, var(--card));
+}
+
+.disk-scan-chart-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-sm);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-scan-chart-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-chart-groups button {
+  min-height: 28px;
+  padding: 2px var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease-snap), color var(--dur-micro) var(--ease-snap);
+}
+
+.disk-scan-chart-groups button:not(:disabled):hover {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.disk-scan-chart-groups strong {
+  margin-inline: 4px;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-scan-chart-groups button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.disk-scan-chart-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inset);
+  background: var(--card);
+  font-size: var(--text-xs);
+}
+
+.disk-scan-chart-detail-copy {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.disk-scan-chart-detail-copy strong {
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.disk-scan-chart-detail-copy p {
+  margin: var(--space-2xs) 0 0;
+  color: var(--muted-foreground);
+}
+
+.disk-scan-detail-path {
+  font-family: var(--font-mono);
+}
+
+.disk-scan-chart-detail-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.disk-scan-chart-help {
+  margin: var(--space-sm) 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+/* Removal dialog, result panel & context menu */
+.disk-removal-confirm {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  font-size: var(--text-sm);
+}
+
+.disk-removal-targets {
+  max-height: 256px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inset);
+  background: color-mix(in oklab, var(--secondary) 55%, var(--card));
+}
+
+.disk-removal-targets li {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.disk-removal-targets li:last-child {
+  border-bottom: 0;
+}
+
+.disk-removal-targets strong {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.disk-removal-targets p {
+  margin: var(--space-2xs) 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.disk-removal-target-path {
+  font-family: var(--font-mono);
+}
+
+.disk-removal-result {
+  overflow: hidden;
+  padding: 0;
+  font-size: var(--text-sm);
+}
+
+.disk-removal-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.disk-removal-progress {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-removal-result-body {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+}
+
+.disk-removal-summary-line,
+.disk-removal-followup {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.disk-removal-followup {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.disk-removal-current {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.disk-removal-details summary {
+  padding-block: var(--space-xs);
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.disk-removal-context {
+  z-index: var(--z-dropdown);
+  min-width: 168px;
+  padding: var(--space-2xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-stock);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-menu);
+  font-size: var(--text-sm);
+}
+
+.disk-removal-context [role="menuitem"] {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-inset);
+  outline: none;
+  cursor: default;
+}
+
+.disk-removal-context [data-highlighted] {
+  background: var(--accent);
+}
+
+.disk-removal-context [data-disabled] {
+  opacity: 0.5;
+}
+
+.disk-scan-page button:disabled {
+  cursor: default;
+}
+
 @media (max-width: 760px) {
-  .disk-scan-copy > div { flex-direction: column; }
-  .disk-removal-toolbar, .disk-removal-result { padding-inline: var(--space-md); }
+  .disk-scan-inputs {
+    flex-wrap: wrap;
+  }
+
+  .disk-scan-inputs [data-slot="input"] {
+    flex-basis: 100%;
+  }
+
+  .disk-scan-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .disk-scan-stat + .disk-scan-stat {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .disk-scan-result-head {
+    align-items: stretch;
+  }
+
+  .disk-scan-browser-head {
+    flex-wrap: wrap;
+  }
+
+  .disk-scan-directory-size {
+    margin-left: auto;
+  }
+
+  .disk-scan-table [data-slot="table-header"] {
+    display: none;
+  }
+
+  .disk-scan-table [data-slot="table-body"] {
+    display: block;
+  }
+
+  .disk-scan-table [data-slot="table-row"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 40px;
+    gap: var(--space-2xs) var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+
+  .disk-scan-table [data-slot="table-cell"],
+  .disk-scan-table [data-slot="table-cell"]:first-child,
+  .disk-scan-table [data-slot="table-cell"]:last-child {
+    padding: 0;
+    border: 0;
+  }
+
+  .disk-scan-name {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .disk-scan-size {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .disk-scan-copy {
+    grid-column: 3;
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+
+  .disk-scan-type {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .disk-scan-status {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+
+  .disk-scan-name-row button,
+  .disk-scan-breadcrumbs button,
+  .disk-scan-chart-groups button {
+    min-height: 44px;
+  }
+
+  .disk-scan-copy > div {
+    flex-direction: column;
+  }
+
+  .disk-scan-chart-detail {
+    flex-wrap: wrap;
+  }
 }
