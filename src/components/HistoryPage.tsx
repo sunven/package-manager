@@ -5,6 +5,7 @@ import { managerLabels } from "../constants";
 import { formatSessionRecordId, removalReasonLabels } from "../sessionRecords";
 import { vscodeRemovalReasonLabels } from "../vscodeRemoval";
 import { useObservationTools } from "../hooks/useObservationTools";
+import { useBuildEnvironmentHistory } from "../hooks/useBuildEnvironmentHistory";
 import { useMaintenanceHistory } from "../hooks/useMaintenanceHistory";
 import { historyRevision as globalHistoryRevision, subscribeHistoryRevision } from "../historyRevision";
 import {
@@ -29,10 +30,11 @@ import {
   type VscodeStorageDetail,
   type ManagerDetail,
 } from "../maintenanceHistory";
-import type { ManagerId } from "../types";
+import type { BuildEnvironmentId, ManagerId } from "../types";
 import { formatBytes, formatHomePath } from "../utils/format";
 import { EmptyState, Notice, PageHeader, Panel } from "./ui";
 import { SnapshotHistory } from "./SnapshotHistory";
+import { BuildEnvironmentSnapshotHistory } from "./BuildEnvironmentSnapshotHistory";
 
 const selectClass = "select-control";
 const PAGE_SIZE = 50;
@@ -48,6 +50,8 @@ export function HistoryPage({
   active,
   managers,
   historyRevision,
+  buildEnvironmentEnabled = [],
+  buildEnvironmentRevision = 0,
   homeDirectory,
   request,
   onRequestConsumed,
@@ -56,6 +60,8 @@ export function HistoryPage({
   active: boolean;
   managers: ManagerId[];
   historyRevision: number;
+  buildEnvironmentEnabled?: BuildEnvironmentId[];
+  buildEnvironmentRevision?: number;
   homeDirectory: string | null;
   request: HistoryRequest | null;
   onRequestConsumed?: () => void;
@@ -64,7 +70,12 @@ export function HistoryPage({
   const domainRevision = useSyncExternalStore(subscribeHistoryRevision, globalHistoryRevision, globalHistoryRevision);
   const snapshots = useObservationTools(active ? "history" : null, managers, historyRevision);
   const maintenance = useMaintenanceHistory(active, historyRevision + domainRevision);
-  const [tab, setTab] = useState<"records" | "snapshots">("records");
+  const [tab, setTab] = useState<"records" | "snapshots" | "buildEnvironments">("records");
+  const buildEnvironmentHistory = useBuildEnvironmentHistory(
+    active && tab === "buildEnvironments",
+    buildEnvironmentEnabled,
+    buildEnvironmentRevision,
+  );
   const [domain, setDomain] = useState<MaintenanceDomain | "all">("all");
   const [execution, setExecution] = useState<ExecutionSummary | "all">("all");
   const [page, setPage] = useState(0);
@@ -103,7 +114,7 @@ export function HistoryPage({
       title="历史"
       description="回看已确认的维护操作、逐目标结果和后续读取或核对。历史只读，不构成撤销或维护授权。"
       actions={
-        <Button variant="outline" disabled={maintenance.loading} onClick={() => { void maintenance.refresh(); if (tab === "snapshots") void snapshots.refreshHistory(); }}>
+        <Button variant="outline" disabled={maintenance.loading} onClick={() => { void maintenance.refresh(); if (tab === "snapshots") void snapshots.refreshHistory(); if (tab === "buildEnvironments") void buildEnvironmentHistory.refresh(); }}>
           重新读取历史
         </Button>
       }
@@ -111,9 +122,10 @@ export function HistoryPage({
     <div className="tab-line" role="group" aria-label="历史类型">
       <button aria-pressed={tab === "records"} onClick={() => setTab("records")} type="button">维护记录</button>
       <button aria-pressed={tab === "snapshots"} onClick={() => setTab("snapshots")} type="button">快照对比</button>
+      <button aria-pressed={tab === "buildEnvironments"} onClick={() => setTab("buildEnvironments")} type="button">构建环境快照</button>
     </div>
 
-    {tab === "snapshots" ? <SnapshotHistory state={snapshots} homeDirectory={homeDirectory} selectionRequest={snapshotRequest} /> : <>
+    {tab === "buildEnvironments" ? <BuildEnvironmentSnapshotHistory state={buildEnvironmentHistory} homeDirectory={homeDirectory} /> : tab === "snapshots" ? <SnapshotHistory state={snapshots} homeDirectory={homeDirectory} selectionRequest={snapshotRequest} /> : <>
       {maintenance.error ? <Notice title="历史读取失败" message={maintenance.error} /> : null}
       {maintenance.warnings.map((warning) => <Notice key={warning} title="部分历史无法读取" message={warning} />)}
       {maintenance.loading ? <p role="status" className="text-sm text-muted-foreground">正在读取维护记录…</p> : null}

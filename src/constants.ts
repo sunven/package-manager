@@ -1,4 +1,5 @@
 import type {
+  BuildEnvironmentId,
   DisplayStatus,
   HomebrewFilter,
   ManagerId,
@@ -11,6 +12,13 @@ import type {
 } from "./types";
 
 export const managerOrder: ManagerId[] = ["Npm", "Pnpm", "Yarn", "Nvm", "Homebrew", "Maven", "Pip", "Cargo", "Docker", "Bun", "Uv", "Fvm", "AndroidSdk", "Corepack"];
+
+export const buildEnvironmentOrder: BuildEnvironmentId[] = ["Xcode", "Gradle"];
+
+export const buildEnvironmentLabels: Record<BuildEnvironmentId, string> = {
+  Xcode: "Xcode",
+  Gradle: "Gradle",
+};
 
 export const managerLabels: Record<ManagerId, string> = {
   Npm: "npm",
@@ -74,6 +82,16 @@ export const pathKindLabels: Record<PathKind, string> = {
   UserSite: "用户站点包目录",
   AndroidSdkRoot: "SDK 根目录",
   CorepackCache: "Corepack 缓存",
+  XcodeDerivedData: "DerivedData",
+  XcodeArchives: "Archives",
+  XcodeDeviceSupport: "iOS DeviceSupport",
+  XcodeSimulatorCaches: "模拟器缓存",
+  XcodeSimulatorDevices: "模拟器设备",
+  XcodePreviews: "SwiftUI Previews",
+  GradleCaches: "Gradle 缓存",
+  GradleWrapperDists: "wrapper 分发",
+  GradleDaemon: "daemon 日志",
+  GradleNative: "native 缓存",
 };
 
 export const packageKindLabels: Record<PackageKind, string> = {

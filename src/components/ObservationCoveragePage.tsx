@@ -15,6 +15,7 @@ import { PageHeader, StatCard } from "./ui";
 
 const defaultExpanded: Record<ObservationGroupId, boolean> = {
   managers: true,
+  buildEnvironments: true,
   environment: true,
   project: true,
   disk: true,

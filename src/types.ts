@@ -1,4 +1,6 @@
 export type ManagerId = "Npm" | "Pnpm" | "Yarn" | "Nvm" | "Homebrew" | "Maven" | "Pip" | "Cargo" | "Docker" | "Bun" | "Uv" | "Fvm" | "AndroidSdk" | "Corepack";
+export type BuildEnvironmentId = "Xcode" | "Gradle";
+export type BuildEnvironmentStatus = "Ready" | "Missing" | "Partial" | "Failed";
 export type ManagerStatus = "Ready" | "Missing" | "Unsupported" | "Partial" | "Failed";
 export type DiskUsageStatus = "Pending" | "Ready" | "Missing" | "PermissionDenied" | "Error";
 export type PathKind =
@@ -31,7 +33,17 @@ export type PathKind =
   | "SitePackages"
   | "UserSite"
   | "AndroidSdkRoot"
-  | "CorepackCache";
+  | "CorepackCache"
+  | "XcodeDerivedData"
+  | "XcodeArchives"
+  | "XcodeDeviceSupport"
+  | "XcodeSimulatorCaches"
+  | "XcodeSimulatorDevices"
+  | "XcodePreviews"
+  | "GradleCaches"
+  | "GradleWrapperDists"
+  | "GradleDaemon"
+  | "GradleNative";
 export type PackageKind =
   | "Generic"
   | "Formula"
@@ -273,8 +285,44 @@ export interface ScanDiagnostics {
   executables: { program: string; resolvedPath: string | null }[];
 }
 
+export interface BuildEnvironmentEntry {
+  name: string;
+  path: string;
+  size: DiskUsage;
+  detail: string | null;
+}
+
+export interface BuildEnvironmentInventory {
+  id: string;
+  label: string;
+  path: string | null;
+  entries: BuildEnvironmentEntry[];
+  partial: boolean;
+  message: string | null;
+}
+
+export interface BuildEnvironmentSnapshot {
+  id: BuildEnvironmentId;
+  label: string;
+  status: BuildEnvironmentStatus;
+  scopeKey: string | null;
+  paths: PathInfo[];
+  inventories: BuildEnvironmentInventory[];
+  failures: CommandFailure[];
+  problems: string | null;
+}
+
+export interface BuildEnvironmentScanSnapshot {
+  scanDurationMs: number;
+  environment: BuildEnvironmentSnapshot;
+}
+
+export type BuildEnvironmentScanProgress =
+  | { phase: "reading" }
+  | { phase: "measuring"; completed: number; total: number };
+
 export type MessageTone = "bad" | "ok" | "warn";
-export type DisplayStatus = ManagerStatus | DiskUsageStatus | AsyncStatus | "Scanning" | "Not scanned" | "neutral";
+export type DisplayStatus = ManagerStatus | BuildEnvironmentStatus | DiskUsageStatus | AsyncStatus | "Scanning" | "Not scanned" | "neutral";
 
 export interface UiMessage {
   tone: MessageTone;

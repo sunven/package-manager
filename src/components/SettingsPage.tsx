@@ -4,8 +4,8 @@ import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-d
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/utils/combine";
 import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
-import { managerLabels } from "../constants";
-import type { DisplayStatus, ManagerId, ManagerSnapshot } from "../types";
+import { buildEnvironmentLabels, buildEnvironmentOrder, managerLabels } from "../constants";
+import type { BuildEnvironmentId, DisplayStatus, ManagerId, ManagerSnapshot } from "../types";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
 import { AppUpdatePanel, type AppUpdatePanelProps } from "./AppUpdatePanel";
@@ -15,20 +15,24 @@ import { PageHeader, Panel, PanelHead, StatusBadge } from "./ui";
 export function SettingsPage({
   appUpdate,
   enabledManagers,
+  enabledBuildEnvironments = [],
   lockedManager,
   managerOrder,
   managerSnapshots,
   onReorderManagers,
+  onSetBuildEnvironmentEnabled = () => {},
   onSetManagerEnabled,
   onSortManagers,
   scanningManagers,
 }: {
   appUpdate: AppUpdatePanelProps;
   enabledManagers: ManagerId[];
+  enabledBuildEnvironments?: BuildEnvironmentId[];
   lockedManager?: ManagerId | null;
   managerOrder: ManagerId[];
   managerSnapshots: Partial<Record<ManagerId, ManagerSnapshot>>;
   onReorderManagers: (source: ManagerId, target: ManagerId, placeAfter: boolean) => void;
+  onSetBuildEnvironmentEnabled?: (environment: BuildEnvironmentId, enabled: boolean) => void;
   onSetManagerEnabled: (managerId: ManagerId, enabled: boolean) => void;
   onSortManagers: () => void;
   scanningManagers: Set<ManagerId>;
@@ -90,6 +94,32 @@ export function SettingsPage({
           })}
         </div>
       </Panel>
+      <Panel className="hum-settings-managers overflow-hidden">
+        <PanelHead title="构建环境" />
+        <div className="grid gap-1 p-4">
+          {buildEnvironmentOrder.map((environment) => {
+            const enabled = enabledBuildEnvironments.includes(environment);
+            return (
+              <div className="flex items-center justify-between gap-4 border-t py-3 first:border-t-0" key={environment}>
+                <div className="grid gap-1">
+                  <strong className="text-sm">{buildEnvironmentLabels[environment]}</strong>
+                  <span className="text-xs text-muted-foreground">
+                    {environment === "Xcode"
+                      ? "DerivedData、Archives、DeviceSupport 与模拟器设备；v1 只观察。"
+                      : "Gradle 缓存、wrapper 分发与 daemon 日志；v1 只观察。"}
+                  </span>
+                </div>
+                <Switch
+                  aria-label={`启用 ${buildEnvironmentLabels[environment]}`}
+                  checked={enabled}
+                  onCheckedChange={(checked) => onSetBuildEnvironmentEnabled(environment, checked)}
+                />
+              </div>
+            );
+          })}
+          <p className="text-xs text-muted-foreground">构建环境默认启用、可独立关闭，没有「最后一个不能关」的限制。v1 不提供清理。</p>
+        </div>
+      </Panel>
       <div className="hum-settings-details grid min-w-0 gap-6">
         <Panel>
           <PanelHead title="扫描与留存" />
@@ -97,7 +127,7 @@ export function SettingsPage({
             <dl className="fact-list fact-list--columns">
               <div className="fact-row"><dt>扫描方式</dt><dd>按需扫描，不做后台自动刷新</dd></div>
               <div className="fact-row"><dt>启动时</dt><dd>仅扫描首个已启用管理器</dd></div>
-              <div className="fact-row"><dt>历史快照</dt><dd>每个管理器保留最近 20 份</dd></div>
+              <div className="fact-row"><dt>历史快照</dt><dd>每个管理器或构建环境观察项保留最近 20 份</dd></div>
               <div className="fact-row"><dt>维护记录</dt><dd>保留最近 500 条已关闭记录</dd></div>
             </dl>
             <p className="text-xs text-muted-foreground">切换启用状态后，进入对应管理器或手动刷新即可读取；历史只读，不构成撤销或维护授权。</p>

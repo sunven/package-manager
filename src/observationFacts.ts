@@ -1,7 +1,7 @@
 import type { EnvironmentInspection } from "./environmentInspection";
 import type { ManagerScanState } from "./managerScanning";
 import type { ProjectCleanupView } from "./projectCleanupWorkflow";
-import type { ManagerSnapshot } from "./types";
+import type { BuildEnvironmentSnapshot, ManagerSnapshot } from "./types";
 import type { OpenCodeSessionScan, SessionSourceId, SessionSourceScan } from "./sessionRecords";
 import type { VscodeStorageScan } from "./vscodeStorage";
 import { recordObservation, type ObservationCompleteness, type ObservationScope } from "./observationLedger";
@@ -82,6 +82,48 @@ export function managerObservationFacts(
       scopeLabel: null,
       completeness,
       note: notes(snapshot.status === "Unsupported" ? "清单不可用" : null, problem),
+    };
+  }
+  return {
+    phase: state?.phase && state.phase !== "idle" ? "reading" : "idle",
+    success,
+    failure,
+    invalidated: null,
+    currentScope,
+  };
+}
+
+export interface BuildEnvironmentScanFactsState {
+  phase: "idle" | "reading" | "measuring";
+  scannedAt: number | null;
+  error: string | null;
+  lastReadFailed: boolean;
+}
+
+export function buildEnvironmentObservationFacts(
+  snapshot: BuildEnvironmentSnapshot | undefined,
+  state: BuildEnvironmentScanFactsState | undefined,
+): ObservationFacts {
+  const currentScope = snapshot?.scopeKey
+    ? { key: snapshot.scopeKey, label: "观察来源" }
+    : null;
+  const failure = state?.lastReadFailed
+    ? { outcome: "failed" as const, reason: state.error ?? "扫描失败" }
+    : snapshot?.status === "Missing"
+      ? { outcome: "unavailable" as const, reason: snapshot.problems ?? "默认路径不存在" }
+      : snapshot?.status === "Failed"
+        ? { outcome: "failed" as const, reason: snapshot.problems ?? "扫描失败" }
+        : null;
+  let success: ObservationFacts["success"] = null;
+  if (!failure && snapshot && (snapshot.status === "Ready" || snapshot.status === "Partial")) {
+    const problem = state?.error ?? snapshot.problems;
+    const completeness: ObservationCompleteness = snapshot.status === "Partial" || problem ? "partial" : "complete";
+    success = {
+      at: state?.scannedAt ?? null,
+      scope: snapshot.scopeKey ?? null,
+      scopeLabel: null,
+      completeness,
+      note: notes(problem),
     };
   }
   return {

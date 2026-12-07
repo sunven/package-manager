@@ -1,5 +1,6 @@
 export type ObservationGroupId =
   | "managers"
+  | "buildEnvironments"
   | "environment"
   | "project"
   | "disk"
@@ -21,6 +22,8 @@ export type ObservationItemId =
   | "manager:fvm"
   | "manager:androidsdk"
   | "manager:corepack"
+  | "buildEnvironment:xcode"
+  | "buildEnvironment:gradle"
   | "environment"
   | "project-scan"
   | "disk-scan"
@@ -40,6 +43,7 @@ export interface ObservationItem {
 
 export const OBSERVATION_GROUPS: { id: ObservationGroupId; label: string }[] = [
   { id: "managers", label: "管理器" },
+  { id: "buildEnvironments", label: "构建环境" },
   { id: "environment", label: "环境诊断" },
   { id: "project", label: "项目派生数据" },
   { id: "disk", label: "磁盘扫描" },
@@ -62,6 +66,8 @@ export const OBSERVATION_ITEMS: ObservationItem[] = [
   { id: "manager:fvm", group: "managers", label: "FVM" },
   { id: "manager:androidsdk", group: "managers", label: "Android SDK" },
   { id: "manager:corepack", group: "managers", label: "Corepack" },
+  { id: "buildEnvironment:xcode", group: "buildEnvironments", label: "Xcode" },
+  { id: "buildEnvironment:gradle", group: "buildEnvironments", label: "Gradle" },
   { id: "environment", group: "environment", label: "环境诊断" },
   { id: "project-scan", group: "project", label: "项目派生数据扫描" },
   { id: "disk-scan", group: "disk", label: "磁盘扫描" },
@@ -86,6 +92,10 @@ export function observationItem(id: ObservationItemId) {
 
 export function managerObservationId(manager: string): ObservationItemId {
   return `manager:${manager.toLowerCase()}` as ObservationItemId;
+}
+
+export function buildEnvironmentObservationId(environment: "Xcode" | "Gradle"): ObservationItemId {
+  return `buildEnvironment:${environment.toLowerCase()}` as ObservationItemId;
 }
 
 export function sessionObservationId(source: "codex" | "claude" | "opencode" | "grok" | "qoder" | "qoder-cn"): ObservationItemId {

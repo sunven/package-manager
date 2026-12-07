@@ -77,6 +77,7 @@ export interface ObservationCoverageInput {
   facts: ObservationFactsMap;
   scopes: ObservationScopes;
   enabledManagers: ManagerId[];
+  disabledItems?: ObservationItemId[];
 }
 
 const REFRESHABLE = new Set<ObservationItemId>([
@@ -88,6 +89,8 @@ const REFRESHABLE = new Set<ObservationItemId>([
   "session:qoder",
   "session:qoder-cn",
   "session:opencode",
+  "buildEnvironment:xcode",
+  "buildEnvironment:gradle",
 ]);
 
 const MANAGER_IDS = new Map(managerOrder.map((manager) => [managerObservationId(manager), manager]));
@@ -187,11 +190,12 @@ function compareScope(
 
 export function buildObservationCoverage(input: ObservationCoverageInput): ObservationCoverage {
   const enabled = new Set(input.enabledManagers);
+  const disabledItems = new Set(input.disabledItems ?? []);
   const items: ObservationCoverageItem[] = OBSERVATION_ITEMS.map((item) => {
     const facts = input.facts[item.id] ?? emptyFacts();
     const record = input.records[item.id];
     const manager = activeManagerId(item.id);
-    const disabled = Boolean(manager && !enabled.has(manager));
+    const disabled = Boolean(manager && !enabled.has(manager)) || disabledItems.has(item.id);
     const current = currentScope(item.id, facts, input.scopes);
     const changed = compareScope(facts, record, current);
     let status = effectiveStatus(disabled, facts, record, changed);
@@ -225,7 +229,7 @@ export function buildObservationCoverage(input: ObservationCoverageInput): Obser
       actions: {
         view: true,
         refresh: REFRESHABLE.has(item.id) && !disabled,
-        adjustScope: Boolean(manager) || item.id === "project-scan" || item.id === "disk-scan",
+        adjustScope: Boolean(manager) || item.id === "project-scan" || item.id === "disk-scan" || item.group === "buildEnvironments",
       },
     };
   });

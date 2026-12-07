@@ -86,7 +86,7 @@ pub(crate) enum PackageSignal {
     Stopped,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PathInfo {
     pub(crate) label: String,
@@ -127,9 +127,19 @@ pub(crate) enum PathKind {
     UserSite,
     AndroidSdkRoot,
     CorepackCache,
+    XcodeDerivedData,
+    XcodeArchives,
+    XcodeDeviceSupport,
+    XcodeSimulatorCaches,
+    XcodeSimulatorDevices,
+    XcodePreviews,
+    GradleCaches,
+    GradleWrapperDists,
+    GradleDaemon,
+    GradleNative,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DiskUsage {
     pub(crate) status: DiskUsageStatus,
@@ -141,7 +151,7 @@ pub(crate) struct DiskUsage {
     pub(crate) message: Option<String>,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) enum DiskUsageStatus {
     Pending,
     Ready,
@@ -384,6 +394,69 @@ pub(crate) enum ManagerStatus {
     Unsupported,
     Partial,
     Failed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+pub(crate) enum BuildEnvironmentId {
+    Xcode,
+    Gradle,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub(crate) enum BuildEnvironmentStatus {
+    Ready,
+    Missing,
+    Partial,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BuildEnvironmentEntry {
+    pub(crate) name: String,
+    pub(crate) path: String,
+    pub(crate) size: DiskUsage,
+    pub(crate) detail: Option<String>,
+    #[serde(skip)]
+    pub(crate) measure: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BuildEnvironmentInventory {
+    pub(crate) id: String,
+    pub(crate) label: String,
+    pub(crate) path: Option<String>,
+    pub(crate) entries: Vec<BuildEnvironmentEntry>,
+    pub(crate) partial: bool,
+    pub(crate) message: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BuildEnvironmentSnapshot {
+    pub(crate) id: BuildEnvironmentId,
+    pub(crate) label: String,
+    pub(crate) status: BuildEnvironmentStatus,
+    pub(crate) scope_key: Option<String>,
+    pub(crate) paths: Vec<PathInfo>,
+    pub(crate) inventories: Vec<BuildEnvironmentInventory>,
+    pub(crate) failures: Vec<CommandFailure>,
+    pub(crate) problems: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BuildEnvironmentScanSnapshot {
+    pub(crate) scan_duration_ms: u128,
+    pub(crate) environment: BuildEnvironmentSnapshot,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(tag = "phase", rename_all = "camelCase")]
+pub(crate) enum BuildEnvironmentScanProgress {
+    Reading,
+    Measuring { completed: usize, total: usize },
 }
 
 #[derive(Debug, Serialize)]

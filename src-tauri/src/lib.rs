@@ -1,5 +1,7 @@
 #[cfg(target_os = "macos")]
 mod app_environment;
+mod build_environment;
+mod build_environment_history;
 mod command;
 mod command_location_association;
 mod disk_usage;
@@ -36,7 +38,8 @@ use crate::project_cleanup::{
     ProjectCleanupSettings, ProjectCleanupState, ProjectDataOpenTarget,
 };
 use crate::types::{
-    AndroidSdkMaintenanceOperation, CacheCleanupRun, MaintenanceRunPreview, ManagerId,
+    AndroidSdkMaintenanceOperation, BuildEnvironmentId, BuildEnvironmentScanProgress,
+    BuildEnvironmentScanSnapshot, CacheCleanupRun, MaintenanceRunPreview, ManagerId,
     ManagerScanProgress, ManagerScanSnapshot, NpmMaintenanceOperation, PnpmMaintenanceOperation,
 };
 use tauri::Manager;
@@ -639,6 +642,42 @@ async fn scan_manager(
 }
 
 #[tauri::command]
+async fn scan_build_environment(
+    id: BuildEnvironmentId,
+    on_progress: tauri::ipc::Channel<BuildEnvironmentScanProgress>,
+) -> Result<BuildEnvironmentScanSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        build_environment::scan_build_environment(id, &|progress| {
+            let _ = on_progress.send(progress);
+        })
+    })
+    .await
+    .map_err(|error| format!("Build environment scan failed: {error}"))
+}
+
+#[tauri::command]
+async fn save_build_environment_snapshot(
+    draft: build_environment_history::BuildEnvironmentSnapshotDraft,
+    state: tauri::State<'_, build_environment_history::HistoryState>,
+) -> Result<build_environment_history::ArchivedBuildEnvironmentSnapshot, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.save(draft))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn list_build_environment_history(
+    id: BuildEnvironmentId,
+    state: tauri::State<'_, build_environment_history::HistoryState>,
+) -> Result<build_environment_history::History, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || state.list(id))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 async fn run_npm_maintenance(
     operation: NpmMaintenanceOperation,
     before_snapshot_id: Option<String>,
@@ -757,6 +796,9 @@ pub fn run() {
             let history_directory = data_directory.join("manager-history");
             app.manage(manager_history::HistoryState::new(history_directory.clone()));
             app.manage(maintenance_history::MaintenanceHistoryState::new(history_directory));
+            app.manage(build_environment_history::HistoryState::new(
+                data_directory.join("build-environment-history"),
+            ));
             app.manage(observation_ledger::ObservationLedgerState::new(
                 data_directory.join("observation-ledger.json"),
             ));
@@ -817,6 +859,9 @@ pub fn run() {
             load_observation_scopes,
             save_manager_snapshot,
             list_manager_history,
+            scan_build_environment,
+            save_build_environment_snapshot,
+            list_build_environment_history,
             list_maintenance_history,
             get_maintenance_record,
             record_maintenance_followup,

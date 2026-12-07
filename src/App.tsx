@@ -9,6 +9,8 @@ import { buildDevelopmentHealthSummary } from "./developmentHealth";
 import { usePackageManagers } from "./hooks/usePackageManagers";
 import { useProjectCleanup } from "./hooks/useProjectCleanup";
 import { useDiskScan } from "./hooks/useDiskScan";
+import { useBuildEnvironments } from "./hooks/useBuildEnvironments";
+import { BuildEnvironmentPage } from "./components/BuildEnvironmentPage";
 import { DiskScanPage } from "./components/DiskScanPage";
 import { diskScanObservationFacts } from "./diskScan";
 import { useSessionRecords } from "./hooks/useSessionRecords";
@@ -17,8 +19,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { useVscodeStorage } from "./hooks/useVscodeStorage";
 import { useObservationLedger } from "./hooks/useObservationLedger";
 import { useObservationScopes } from "./hooks/useObservationScopes";
-import { managerOrder } from "./constants";
+import { buildEnvironmentOrder, managerOrder } from "./constants";
 import {
+  buildEnvironmentObservationFacts,
   environmentObservationFacts,
   managerObservationFacts,
   openCodeObservationFacts,
@@ -32,7 +35,7 @@ import {
   requireCoverageItem,
   type ObservationCoverageItem,
 } from "./observationCoverage";
-import { managerObservationId } from "./observationItems";
+import { buildEnvironmentObservationId, managerObservationId } from "./observationItems";
 import { ManagerObservationHeader } from "./components/ManagerObservationHeader";
 import { SessionRecordsPage } from "./components/SessionRecordsPage";
 import { VscodeStoragePage } from "./components/VscodeStoragePage";
@@ -76,7 +79,8 @@ export function App() {
   const projectCleanup = useProjectCleanup();
   const diskScan = useDiskScan();
   const mavenUnused = useMavenUnused();
-  const [activeView, setActiveView] = useState<"health" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "settings">("health");
+  const [activeView, setActiveView] = useState<"health" | "buildEnvironment" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "settings">("health");
+  const buildEnvironments = useBuildEnvironments(activeView === "buildEnvironment");
   const [overviewTab, setOverviewTab] = useState("overview");
   const [historyRequest, setHistoryRequest] = useState<HistoryRequest | null>(null);
   const observations = useObservationTools(activeView === "health" && overviewTab === "environment" ? "environment" : null, state.enabledManagers, state.historyRevision);
@@ -98,6 +102,12 @@ export function App() {
       facts[managerObservationId(manager)] = managerObservationFacts(
         state.managerSnapshots[manager],
         state.scanStates[manager],
+      );
+    }
+    for (const environment of buildEnvironmentOrder) {
+      facts[buildEnvironmentObservationId(environment)] = buildEnvironmentObservationFacts(
+        buildEnvironments.snapshots[environment],
+        buildEnvironments.scanStates[environment],
       );
     }
     facts.environment = environmentObservationFacts(
@@ -125,6 +135,7 @@ export function App() {
     return facts;
   }, [
     state.managerSnapshots, state.scanStates,
+    buildEnvironments.snapshots, buildEnvironments.scanStates,
     observations.environment, observations.environmentBusy, observations.environmentError,
     projectCleanup.view,
     diskScan.view,
@@ -137,7 +148,10 @@ export function App() {
     facts: coverageFacts,
     scopes: observationScopes.scopes,
     enabledManagers: state.enabledManagers,
-  }), [observationLedger.records, coverageFacts, observationScopes.scopes, state.enabledManagers]);
+    disabledItems: buildEnvironmentOrder
+      .filter((environment) => !buildEnvironments.enabled.includes(environment))
+      .map(buildEnvironmentObservationId),
+  }), [observationLedger.records, coverageFacts, observationScopes.scopes, state.enabledManagers, buildEnvironments.enabled]);
   const coverageById = useMemo(
     () => indexObservationCoverage(coverage),
     [coverage],
@@ -149,6 +163,8 @@ export function App() {
   const coverageBusy = state.maintenanceBusy
     || mavenUnused.busy
     || state.scanningAll
+    || buildEnvironments.scanningAll
+    || buildEnvironments.scanning.size > 0
     || Boolean(vscodeStorage.operation)
     || Boolean(sessionRecords.operation)
     || Boolean(sessionRecords.openingSession)
@@ -231,6 +247,14 @@ export function App() {
       case "environment":
         setOverviewTab("environment");
         return;
+      case "buildEnvironment:xcode":
+        buildEnvironments.select("Xcode");
+        setActiveView("buildEnvironment");
+        return;
+      case "buildEnvironment:gradle":
+        buildEnvironments.select("Gradle");
+        setActiveView("buildEnvironment");
+        return;
       case "project-scan":
         setActiveView("cleanup");
         return;
@@ -260,7 +284,7 @@ export function App() {
 
   function adjustCoverageItem(item: ObservationCoverageItem) {
     actions.closePackageActions();
-    if (item.group === "managers") setActiveView("settings");
+    if (item.group === "managers" || item.group === "buildEnvironments") setActiveView("settings");
     if (item.id === "project-scan") setActiveView("cleanup");
     if (item.id === "disk-scan") setActiveView("disk");
   }
@@ -268,6 +292,8 @@ export function App() {
   async function refreshCoverageItem(item: ObservationCoverageItem) {
     switch (item.id) {
       case "environment": await observations.refreshEnvironment(); return;
+      case "buildEnvironment:xcode": await buildEnvironments.workflow.refresh("Xcode"); return;
+      case "buildEnvironment:gradle": await buildEnvironments.workflow.refresh("Gradle"); return;
       case "vscode-storage": await vscodeStorage.refresh(); return;
       case "session:codex": await sessionRecords.refresh("codex"); return;
       case "session:claude": await sessionRecords.refresh("claude"); return;
@@ -301,6 +327,10 @@ export function App() {
       onShowHealth={() => {
         actions.closePackageActions();
         setActiveView("health");
+      }}
+      onShowBuildEnvironment={() => {
+        actions.closePackageActions();
+        setActiveView("buildEnvironment");
       }}
       onShowHistory={() => {
         actions.closePackageActions();
@@ -349,6 +379,17 @@ export function App() {
           />
         ) : activeView === "disk" ? (
           <DiskScanPage view={diskScan.view} workflow={diskScan.workflow} />
+        ) : activeView === "buildEnvironment" ? (
+          <BuildEnvironmentPage
+            coverageItems={{
+              Xcode: requireCoverageItem(coverageById, "buildEnvironment:xcode"),
+              Gradle: requireCoverageItem(coverageById, "buildEnvironment:gradle"),
+            }}
+            homeDirectory={state.homeDirectory}
+            onCopyPath={(path) => void actions.copyPath(path)}
+            onOpenPath={(path) => void actions.openPath(path)}
+            state={buildEnvironments}
+          />
         ) : activeView === "cleanup" ? (
           <ProjectCleanupPage
             coverageItem={requireCoverageItem(coverageById, "project-scan")}
@@ -362,6 +403,8 @@ export function App() {
             active={activeView === "history"}
             managers={state.enabledManagers}
             historyRevision={state.historyRevision}
+            buildEnvironmentEnabled={buildEnvironments.enabled}
+            buildEnvironmentRevision={buildEnvironments.historyRevision}
             homeDirectory={state.homeDirectory}
             request={historyRequest}
             onRequestConsumed={() => setHistoryRequest(null)}
@@ -383,8 +426,10 @@ export function App() {
             }}
             lockedManager={state.lockedManager}
             enabledManagers={state.enabledManagers}
+            enabledBuildEnvironments={buildEnvironments.enabled}
             managerOrder={state.managerOrderPreference}
             managerSnapshots={state.managerSnapshots}
+            onSetBuildEnvironmentEnabled={buildEnvironments.setEnabled}
             onReorderManagers={actions.reorderManagers}
             onSetManagerEnabled={actions.setManagerEnabled}
             onSortManagers={actions.sortManagersByName}

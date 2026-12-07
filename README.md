@@ -1,6 +1,6 @@
 # Clean Up
 
-一个个人自用的 Tauri 桌面工具，用来查看本机 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK 和 Corepack 的包、缓存/仓库占用与维护信号，清理 Rust / Maven / Node 项目派生数据，以及查看 VS Code 占用和 Codex、Claude Code、OpenCode、Grok Build、Qoder、Qoder CN 会话记录。
+一个个人自用的 Tauri 桌面工具，用来查看本机 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK 和 Corepack 的包、缓存/仓库占用与维护信号，观察 Xcode、Gradle 构建环境的全局派生数据与缓存，清理 Rust / Maven / Node 项目派生数据，以及查看 VS Code 占用和 Codex、Claude Code、OpenCode、Grok Build、Qoder、Qoder CN 会话记录。
 
 当前目标是 **observe first, then act**：默认只扫描和展示信息，可以复制命令、复制路径、打开目录；其中 9 个管理器支持确认后执行 allowlisted 的缓存清理。
 
@@ -10,14 +10,17 @@
 
 ## 功能
 
-- 扫描 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK、Corepack。
+- 扫描 npm、pnpm、Yarn、nvm、Homebrew、Maven、pip、Cargo、Docker、Bun、uv、FVM、Android SDK、Corepack；同时观察 Xcode、Gradle 两个构建环境。
+- 构建环境页面只读观察 Xcode 的 DerivedData、Archives、iOS DeviceSupport、模拟器设备与缓存，以及 Gradle 的 caches、wrapper 分发、daemon 日志与 native 缓存；显示路径、目录占用和清单，不提供清理。
+- 构建环境观察项默认启用、可独立关闭；没有「最后一个不能关」的限制。设置中可切换。
+- 构建环境快照按观察项各保留最近 20 份，可在「历史 → 构建环境快照」比较路径占用与清单；不比较包或版本。
 - 总览展示已扫描／已启用数量、未扫描状态、维护建议与目录占用 Top 5；其他本机数据提供独立页面入口。
 - 手动刷新当前管理器，或一次扫描所有已启用管理器；共享扫描队列最多同时处理 2 个管理器。
 - 查看全局安装的包名、版本、包路径。
 - 在当前管理器中按名称、版本、路径搜索，按名称或版本自然排序并切换升降序；可与已有信号筛选组合。
 - 顶部「搜索」或 `⌘K` 跨已启用管理器搜索当前观察，支持键盘选择并定位到具体包、运行时、资源或目录。
 - 总览「环境诊断」按应用 PATH 顺序查看命令候选、不同安装来源、同一文件的多个路径及读取异常。
-- 顶层「历史」比较自动留存的管理器快照，并查看跨领域维护记录：管理器缓存清理／npm、pnpm 全局包卸载／Android SDK 组件卸载、项目清理、VS Code 工作区存储移除和会话记录操作。
+- 顶层「历史」比较自动留存的管理器快照与构建环境快照，并查看跨领域维护记录：管理器缓存清理／npm、pnpm 全局包卸载／Android SDK 组件卸载、项目清理、VS Code 工作区存储移除和会话记录操作。
 - 查看 cache / store / global modules 等路径。
 - 测量各 cache / store 目录占用；读取不完整时标记为已测下限，不承诺清理后的实际释放量。
 - pnpm store/global modules 使用 hardlink 去重统计，避免重复计算同一物理文件。
@@ -75,6 +78,8 @@
 - Node 依赖目录只认常规文件 `package.json` 同级、非符号链接的 `node_modules`；扫描不深入依赖目录，清理不自动重新安装。
 - Homebrew 清理有意超出「只清缓存」的范围：`brew cleanup` 会连带删除已安装 formula 的旧版本（当前版本不受影响）。理由和边界见 [ADR-0002](./docs/adr/0002-homebrew-cleanup-exceeds-cache-scope.md)。
 - 不做跨管理器的批量清理，也不在健康页直接执行。
+- 构建环境当前只读，不提供清理；自定义 `IDECustomDerivedDataLocation` 与 `GRADLE_USER_HOME` 不在覆盖内。模拟器设备是用户资产，不按缓存处理，也不测量逐设备大小。
+- 构建环境不进入全局「扫描已启用管理器」；页面内提供独立的「扫描全部构建环境」。
 - 不直接执行 `brew upgrade`。
 - Docker 只清构建缓存、dangling 镜像和未被任何容器引用的匿名卷（Server API ≥ 1.42 才执行卷步骤，旧 daemon 上该步骤跳过）；不做 `docker image prune -a`、不做 `docker system prune`、不删容器、不删具名卷。理由与边界见 [ADR-0042](./docs/adr/0042-docker-cleanup-prunes-anonymous-unused-volumes.md)。
 - Yarn 2+ 没有 npm/pnpm/Yarn Classic 等价的全局包列表，因此不伪装出一个全局列表。
@@ -115,6 +120,19 @@
 扫描包含隐藏项、`.git`、`node_modules` 和应用包；内部符号链接、其他挂载磁盘和特殊条目只展示、不计入。每个目录在自身范围内独立去重硬链接，因此子项之和可能大于父目录；占用不等于可释放空间，详见 [ADR-0037](./docs/adr/0037-disk-scan-footprints-deduplicate-per-directory.md)。
 
 扫描可停止并保留部分结果；无权限或路径消失时标明不完整。每轮最多记录 100 万个条目，每层先显示 200 行，可继续分批加载。切换页面保留任务与位置；无效的新路径保留旧结果。结果为本轮记录，磁盘变化后需手动重新扫描。重启仅记住上次路径；观察覆盖度保留时间、范围和完整性等元数据，不保存目录树或自动扫描。
+
+## 构建环境
+
+顶层「构建环境」页面只读观察两个观察项：
+
+- **Xcode**：DerivedData、Archives、iOS DeviceSupport、CoreSimulator Caches、模拟器设备与 UserData/Previews。DerivedData 与 Archives 列出顶层条目及占用；模拟器设备列出名称、运行时、状态与可用性，逐设备大小不单独测量，设备目录总占用由路径统计给出。
+- **Gradle**：`~/.gradle` 下的 caches（含版本树与 modules-2）、wrapper/dists、daemon 与 native；存在时列出 build-cache-1 等缓存条目。
+
+两个观察项默认启用、可独立关闭；页面提供「刷新当前构建环境」与「扫描全部构建环境」。全局「扫描已启用管理器」仍只管包管理器。缺失路径显示「不存在」，不显示零；目录读取不完整时显示下限与原因。
+
+本轮只读：不清理 Xcode 或 Gradle 数据。清理计划在安全动作层之后开放；Xcode 只考虑 DerivedData，模拟器删除与 Archives 移除属于用户资产操作，另行设计。
+
+构建环境快照按观察项各保留最近 20 份，可在「历史 → 构建环境快照」比较同来源、均完整的路径占用与清单；占用减少不等于实际释放空间。
 
 ## VS Code 占用
 

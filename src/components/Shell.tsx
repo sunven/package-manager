@@ -5,6 +5,7 @@ import {
   ClockCounterClockwise,
   Code as Code2,
   Gear as Settings,
+  Hammer,
   House,
   HardDrives,
   Moon,
@@ -14,10 +15,11 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/button";
 
-type ViewId = "health" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "settings";
+type ViewId = "health" | "buildEnvironment" | "history" | "managers" | "cleanup" | "disk" | "vscode" | "sessions" | "settings";
 
 const observeViews: { id: ViewId; label: string; icon: typeof House }[] = [
   { id: "health", label: "总览", icon: House },
+  { id: "buildEnvironment", label: "构建环境", icon: Hammer },
   { id: "history", label: "历史", icon: ClockCounterClockwise },
   { id: "disk", label: "磁盘扫描", icon: HardDrives },
 ];
@@ -33,6 +35,7 @@ export function Shell({
   children,
   activeView,
   onShowHealth,
+  onShowBuildEnvironment,
   onShowHistory,
   onShowProjectCleanup,
   onShowDiskScan,
@@ -47,6 +50,7 @@ export function Shell({
   children: React.ReactNode;
   activeView: ViewId;
   onShowHealth: () => void;
+  onShowBuildEnvironment: () => void;
   onShowHistory: () => void;
   onShowProjectCleanup: () => void;
   onShowDiskScan: () => void;
@@ -66,6 +70,7 @@ export function Shell({
     .find((view) => view.id === activeView)?.label ?? "设置";
   const handlers: Record<ViewId, () => void> = {
     health: onShowHealth,
+    buildEnvironment: onShowBuildEnvironment,
     history: onShowHistory,
     managers: onShowManagers,
     cleanup: onShowProjectCleanup,
